@@ -1,0 +1,52 @@
+# ゆらぎ手帳(仮称、yuragi.willoa.net) - CLAUDE.md
+
+本ファイルは毎ターン自動で読み込まれるため、**現在の仕様と守るべきルールだけ**を書く。詳細な経緯は `.claude/plan.md`(設計書1)を参照。
+
+## プロジェクト概要
+更年期の症状を記録し、振り返り、受診時に医師へ見せられるようにするWeb PWA。ブランド: Willoa(mamelog/sg-bus-navi等の姉妹アプリ)。アプリ名は未定、コード内では `src/config/app.ts` の `APP_NAME`(現在は仮で `'ゆらぎ'`)にまとめてあり、1箇所の差し替えで変更可能。UI言語は日本語固定。
+
+## 方針(最重要)
+- **アカウント不要・データは端末内IndexedDBのみ**。サーバーに健康データを一切送らない。外部通信は原則なし。
+- 診断・治療の助言はしない。グラフ/サマリーの文言は事実の表示に留める(「先月より増加」等。「悪化しています」「更年期です」のような断定表現は禁止)。
+- 完全オフラインで全機能(PDF生成含む)が動作すること。
+
+## アプリの位置づけ(姉妹アプリとの関係)
+`mamelog`(Bean Diary、coffee.willoa.net)が最も近い前例(アカウント無し・IndexedDBのみ・PWA)。技術スタック・デプロイ方式はこちらを踏襲するが、**デザイン(配色)は独自**(本仕様書§3のカラートークンを使う)。完全に独立したプロジェクト・ドメイン・サーバープロセス。
+
+## 技術スタック
+- Vite + React 19 + TypeScript
+- ルーティング: `react-router-dom`(下部5タブ: ホーム/記録/振り返り/レポート/設定)
+- データ層: `dexie` + `dexie-react-hooks`(DB名 `yuragi`、`src/db/schema.ts` でバージョン管理。スキーマ変更は `db.version(N+1).stores(...).upgrade(...)` を追加する形で行う)
+- グラフ: 外部ライブラリ不使用、自前SVG
+- PDF: `jspdf`のみ(html2canvas不使用)。印刷/共有は別途 `window.print()` 用CSS + Web Share API
+- PWA: `vite-plugin-pwa`(generateSW、`registerType:'autoUpdate'`)
+- アイコン: `public/icons.svg` のスプライト方式(`<use href="/icons.svg#id">`)。新規アイコンライブラリは追加しない
+- フォント: **セルフホストのNoto Sans JPは採用せず、OS標準の日本語フォントスタック**(`src/styles/tokens.css` の `--font-sans`)を使用する。理由: Noto Sans JPをフルセットで自前ホストすると数MB〜のprecacheになり初回表示3秒以内の要件と衝突する。システムフォントは追加リクエストが一切不要で「外部通信原則なし」に最も忠実。変更したい場合は`tokens.css`の1箇所
+- 通知: VAPID/Push通知は「サーバーにユーザーデータを持たない」方針と矛盾するため実装しない。フォアグラウンド復帰時にリマインド時刻超過をチェックしてローカル通知を出すbest-effort方式のみ。不可の場合はホームの服薬チェックで代替
+- テスト: `vitest`(+`fake-indexeddb`でIndexedDBをモック)。データ層CRUD・`src/report/aggregate.ts` の集計関数は単体テスト必須
+- 日付はすべて `src/lib/date.ts` 経由で扱う(端末ローカルの `YYYY-MM-DD`)。`new Date('YYYY-MM-DD')`やUTCの`toISOString()`を直接使うとタイムゾーンによって日付がずれるため禁止
+
+## 許可済み依存パッケージ(これ以外を追加する場合は本ファイルに追記してから)
+dependencies: `react-router-dom`, `dexie`, `dexie-react-hooks`, `jspdf`, `express`(本番サーバー用)
+devDependencies: `vite-plugin-pwa`, `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `jsdom`, `fake-indexeddb`
+
+## データモデル(IndexedDB、`src/db/types.ts`)
+`DailyRecord`(主キー`date`)、`Medication`、`MedicationLog`(複合キー`[date+medId+time]`)、`Settings`(単一行、`id:'settings'`固定)。CRUDは `src/db/records.ts` / `medications.ts` / `settings.ts`。バックアップ書き出し/読み込み・全削除は `src/db/backup.ts`。
+
+## 画面構成
+`src/routes/`: Consent(同意ゲート、`/consent`)/ Home(`/`)/ Record(`/record`)/ Review(`/review`)/ Report(`/report`)/ Settings(`/settings`)。`ConsentGate`(`src/components/ConsentGate.tsx`)が未同意ユーザーを`/consent`へリダイレクトする。`AppShell`がヘッダー+下部タブの共通レイアウト。
+
+## サーバー・運用
+- VPS: Contabo(194.233.82.43)、ユーザー`masahiko`、パス`/home/masahiko/yuragi/`(他Willoaアプリと同じVPS)
+- ドメイン: `yuragi.willoa.net`
+- ポート: `.env`の`PORT`、**3012**(2026-12-14時点でVPS上のPM2確認済み: 3000=sg-weekend/dosuru.app、3001=willoa本体、3010=sg-bus-navi、3011=mamelog/coffee。3012は未使用)
+- PM2プロセス名: `yuragi`
+- スタック: `server.js`(Express、`express.static('dist')`+SPAフォールバックのみ。**APIエンドポイントは無い**、健康データを送受信しないため)
+- nginx設定は本リポジトリ内に`nginx-yuragi.willoa.net.conf`として下書きを保管し、DNS伝播後に`/etc/nginx/sites-available/`へコピー→`certbot --nginx`→`nginx -t`→reloadの手順を取る(mamelogと同じ安全フロー)。**このユーザーにはnginx/certbot/systemctlへのpasswordless sudoが無い**ため、該当コマンドはユーザー自身のターミナルで実行してもらう
+- DNS: Cloudflareで`yuragi`のAレコードを`willoa.net`ゾーンに追加(DNS onlyモード、既存の`coffee`等と同じ)
+
+## スコープ外(MVPで作らないもの、仕様書§1より)
+トリガー分析、ウェアラブル連携、コミュニティ、医療機関検索、運動・食事・CBTコンテンツ、パートナー共有、ステージ判定、AIアドバイス、ログイン/クラウド同期、Push通知(上記理由)。
+
+## 開発フロー
+新機能・複数ファイルに跨る修正はplanner→orchestrator(builder→checker→closer)の順。設計の経緯は`.claude/plan.md`に末尾追記(「設計書N」の連番)。**git pushは行わない**(明示指示があるまでローカルコミットで停止)。

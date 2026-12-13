@@ -1,0 +1,55 @@
+:root {
+  --color-accent: #a24b58;
+  --color-accent-tint: #e5bfc3;
+  --color-accent-soft: #f6e3e3;
+  --color-accent-strong-cal: #ac5762;
+  --color-bg: #faf5f0;
+  --color-surface: #ffffff;
+  --color-line: #d4c6bc;
+  --color-ink: #1f1f1f;
+  --color-sub: #5e534d;
+  --color-danger: #9b2c2c;
+
+  --radius-card: 12px;
+  --radius-button: 10px;
+  --radius-chip: 18px;
+
+  /* 日本語環境のシステムフォントのみを使用する(外部フォント取得をゼロにするため) */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic',
+    'Noto Sans JP', Meiryo, sans-serif;
+
+  --size-body: 14px;
+  --size-sub: 11px;
+  --tap-min: 44px;
+  --app-max-width: 480px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--size-body);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: inherit;
+}
+
+#root {
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+}

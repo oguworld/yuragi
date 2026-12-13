@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { addDays, addMonths, endOfMonth, formatDateJa, fromDateStr, startOfMonth, startOfWeek, toDateStr } from './date';
+
+describe('date utils (local-calendar, no UTC drift)', () => {
+  it('round-trips toDateStr/fromDateStr', () => {
+    expect(toDateStr(fromDateStr('2026-12-13'))).toBe('2026-12-13');
+  });
+
+  it('formats with Japanese weekday', () => {
+    expect(formatDateJa('2026-12-13')).toBe('12月13日(日)');
+  });
+
+  it('adds days across month boundaries', () => {
+    expect(addDays('2026-12-30', 3)).toBe('2027-01-02');
+    expect(addDays('2026-12-13', -13)).toBe('2026-11-30');
+  });
+
+  it('computes start of week as Monday', () => {
+    expect(startOfWeek('2026-12-13')).toBe('2026-12-07'); // Sun -> preceding Mon
+    expect(startOfWeek('2026-12-14')).toBe('2026-12-14'); // Mon -> itself
+  });
+
+  it('computes start/end of month', () => {
+    expect(startOfMonth('2026-12-13')).toBe('2026-12-01');
+    expect(endOfMonth('2026-12-13')).toBe('2026-12-31');
+    expect(endOfMonth('2027-02-10')).toBe('2027-02-28');
+  });
+
+  it('adds months and clamps to day 1', () => {
+    expect(addMonths('2026-12-13', 1)).toBe('2027-01-01');
+    expect(addMonths('2026-12-13', -1)).toBe('2026-11-01');
+  });
+});
