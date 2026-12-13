@@ -28,7 +28,7 @@
 
 ## 許可済み依存パッケージ(これ以外を追加する場合は本ファイルに追記してから)
 dependencies: `react-router-dom`, `dexie`, `dexie-react-hooks`, `jspdf`, `express`(本番サーバー用)
-devDependencies: `vite-plugin-pwa`, `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `jsdom`, `fake-indexeddb`
+devDependencies: `vite-plugin-pwa`, `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `jsdom`, `fake-indexeddb`
 
 ## データモデル(IndexedDB、`src/db/types.ts`)
 `DailyRecord`(主キー`date`)、`Medication`、`MedicationLog`(複合キー`[date+medId+time]`)、`Settings`(単一行、`id:'settings'`固定)。CRUDは `src/db/records.ts` / `medications.ts` / `settings.ts`。バックアップ書き出し/読み込み・全削除は `src/db/backup.ts`。
