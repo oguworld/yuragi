@@ -10,6 +10,7 @@ import {
   medicationAdherenceRate,
   previousPeriod,
   severityValues,
+  valuesForSelection,
 } from './aggregate';
 
 function rec(date: string, patch: Partial<DailyRecord> = {}): DailyRecord {
@@ -54,6 +55,22 @@ describe('maxSeverityOfDay', () => {
 
   it('returns null when no symptoms recorded', () => {
     expect(maxSeverityOfDay(rec('2026-12-01'))).toBeNull();
+  });
+});
+
+describe('valuesForSelection', () => {
+  const records = [
+    rec('2026-12-01', { symptoms: { hotflash: 1, headache: 3 } }),
+    rec('2026-12-02', { symptoms: {} }), // 記録はあるが症状値なし -> 除外される
+    rec('2026-12-03', { symptoms: { hotflash: 2 } }),
+  ];
+
+  it('returns per-day max when symptom is null', () => {
+    expect(valuesForSelection(records, null)).toEqual([3, 2]);
+  });
+
+  it('returns a single symptom series when specified', () => {
+    expect(valuesForSelection(records, 'hotflash')).toEqual([1, 2]);
   });
 });
 

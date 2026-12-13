@@ -12,6 +12,16 @@ export function maxSeverityOfDay(record: DailyRecord): Severity | null {
   return Math.max(...values) as Severity;
 }
 
+/** symptomがnullなら「その日の最大段階」、指定されていればその症状の段階だけを集計する */
+export function valuesForSelection(records: DailyRecord[], symptom: SymptomKey | null): Severity[] {
+  if (symptom === null) {
+    return records
+      .map(maxSeverityOfDay)
+      .filter((v): v is Severity => v !== null);
+  }
+  return severityValues(records, symptom);
+}
+
 export function average(values: number[]): number | null {
   if (values.length === 0) return null;
   return values.reduce((a, b) => a + b, 0) / values.length;
