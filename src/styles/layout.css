@@ -1,20 +1,26 @@
 .app-root {
   width: 100%;
   max-width: var(--app-max-width);
-  height: 100%;
+  min-height: 100dvh;
   background: var(--color-bg);
-  display: flex;
-  flex-direction: column;
   position: relative;
-  overflow: hidden;
 }
 
+/* ヘッダー・下部タブバーはposition:fixedで完全に固定する(position:stickyは
+   iOS Safariのバウンススクロール中に一緒にずれて見えるため採用しない。
+   mamelog/sg-bus-navi等、他のWilloaアプリと同じ方式)。左右中央寄せは
+   left:50%+transform、幅はアプリの最大幅に合わせる。 */
 .app-header {
-  flex-shrink: 0;
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(var(--app-max-width), 100%);
+  box-sizing: border-box;
   z-index: 10;
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-line);
-  padding: 14px 16px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px;
 }
 
 .app-header h1 {
@@ -24,18 +30,18 @@
 }
 
 .app-main {
-  flex: 1;
-  /* flexアイテムはデフォルトでmin-height:autoのため、中身がはみ出ても
-     overflow-yが効かずページ全体がスクロールしてしまう。0にして
-     このブロックの中だけがスクロールするようにする */
-  min-height: 0;
-  padding: 16px;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+  /* fixedのヘッダー・下部タブバーの実高さ分だけ余白を確保する(多少余裕を持たせた概算値) */
+  padding: calc(64px + env(safe-area-inset-top, 0px)) 16px calc(76px + env(safe-area-inset-bottom, 0px));
 }
 
 .bottom-tab-bar {
-  flex-shrink: 0;
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(var(--app-max-width), 100%);
+  box-sizing: border-box;
+  z-index: 10;
   display: flex;
   background: var(--color-surface);
   border-top: 1px solid var(--color-line);
