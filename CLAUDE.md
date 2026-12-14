@@ -40,8 +40,8 @@ devDependencies: `vite-plugin-pwa`, `vitest`, `@testing-library/react`, `@testin
 ## サーバー・運用
 - VPS: Contabo(194.233.82.43)、ユーザー`masahiko`、パス`/home/masahiko/yuragi/`(他Willoaアプリと同じVPS)
 - ドメイン: `yuragi.willoa.net`
-- ポート: `.env`の`PORT`、**3012**(2026-12-14時点でVPS上のPM2確認済み: 3000=sg-weekend/dosuru.app、3001=willoa本体、3010=sg-bus-navi、3011=mamelog/coffee。3012は未使用)
-- PM2プロセス名: `yuragi`
+- ポート: **3012**(`server.js`のデフォルト値。変える場合のみ環境変数`PORT`で上書き。2026-12-14時点でVPS上のPM2確認済み: 3000=sg-weekend/dosuru.app、3001=willoa本体、3010=sg-bus-navi、3011=mamelog/coffee。3012は未使用だったため採用)
+- PM2プロセス名: `yuragi`(2026-12-14に`pm2 start server.js --name yuragi`→`pm2 save`で起動・永続化済み。再起動は`pm2 restart yuragi`)
 - スタック: `server.js`(Express、`express.static('dist')`+SPAフォールバックのみ。**APIエンドポイントは無い**、健康データを送受信しないため)
 - nginx設定は本リポジトリ内に`nginx-yuragi.willoa.net.conf`として下書きを保管し、DNS伝播後に`/etc/nginx/sites-available/`へコピー→`certbot --nginx`→`nginx -t`→reloadの手順を取る(mamelogと同じ安全フロー)。**このユーザーにはnginx/certbot/systemctlへのpasswordless sudoが無い**ため、該当コマンドはユーザー自身のターミナルで実行してもらう
 - DNS: Cloudflareで`yuragi`のAレコードを`willoa.net`ゾーンに追加(DNS onlyモード、既存の`coffee`等と同じ)
