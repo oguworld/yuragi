@@ -23,7 +23,7 @@ const sampleData: ReportData = {
   endDate: '2026-12-13',
   symptomRows: [
     { key: 'hotflash', label: 'ホットフラッシュ', average: 1.5, max: 3 },
-    { key: 'sleep', label: '睡眠の質', average: null, max: null },
+    { key: 'chills', label: '寒気', average: null, max: null },
   ] as ReportData['symptomRows'],
   trendPoints: [
     { date: '2026-12-01', value: 1 },
@@ -47,7 +47,7 @@ describe('generateReportPdf', () => {
         includeDoctorNotes: true,
         doctorNotes: '次の受診で漢方薬について相談したいです',
       },
-      'ゆらぎ',
+      'yuragi',
     );
     const bytes: ArrayBuffer = doc.output('arraybuffer');
     expect(bytes.byteLength).toBeGreaterThan(10_000);

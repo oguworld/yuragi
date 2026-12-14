@@ -6,7 +6,6 @@ import { Consent } from './routes/Consent';
 import { Home } from './routes/Home';
 import { Record } from './routes/Record';
 import { Report } from './routes/Report';
-import { Review } from './routes/Review';
 import { Settings } from './routes/Settings';
 import './styles/layout.css';
 
@@ -20,7 +19,6 @@ const router = createBrowserRouter(
         <Route element={<AppShell />}>
           <Route path="/" element={<Home />} />
           <Route path="/record" element={<Record />} />
-          <Route path="/review" element={<Review />} />
           <Route path="/report" element={<Report />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/breathe" element={<Breathe />} />

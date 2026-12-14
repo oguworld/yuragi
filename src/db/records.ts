@@ -10,7 +10,9 @@ export function emptyRecord(date: string): DailyRecord {
     palpitationCount: 0,
     period: null,
     flow: null,
+    discharge: null,
     mood: null,
+    maintenance: [],
     memo: '',
     updatedAt: Date.now(),
   };

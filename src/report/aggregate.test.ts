@@ -22,6 +22,8 @@ function rec(date: string, patch: Partial<DailyRecord> = {}): DailyRecord {
     palpitationCount: 0,
     period: null,
     flow: null,
+    discharge: null,
+    maintenance: [],
     mood: null,
     memo: '',
     updatedAt: 0,
@@ -49,7 +51,7 @@ describe('severityValues / average / max', () => {
 
 describe('maxSeverityOfDay', () => {
   it('returns the highest severity recorded that day', () => {
-    const r = rec('2026-12-01', { symptoms: { hotflash: 1, headache: 3, sleep: 2 } });
+    const r = rec('2026-12-01', { symptoms: { hotflash: 1, headache: 3, chills: 2 } });
     expect(maxSeverityOfDay(r)).toBe(3);
   });
 

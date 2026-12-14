@@ -26,8 +26,8 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'icons.svg', 'fonts/*.ttf'],
       manifest: {
         id: '/',
-        name: 'ゆらぎ手帳',
-        short_name: 'ゆらぎ',
+        name: 'yuragi',
+        short_name: 'yuragi',
         description: '更年期の症状を記録するための手帳。診断はしません。',
         lang: 'ja',
         start_url: '/',

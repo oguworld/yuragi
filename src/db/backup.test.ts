@@ -21,6 +21,8 @@ async function seedData() {
     palpitationCount: 0,
     period: 'yes',
     flow: 2,
+    discharge: 1,
+    maintenance: [],
     mood: 3,
     memo: '記録メモ',
     updatedAt: 0,

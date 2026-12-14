@@ -3,8 +3,8 @@ import { useBlocker, useNavigate, useSearchParams } from 'react-router-dom';
 import { MoodStamps } from '../components/MoodStamps';
 import { SeverityPicker } from '../components/SeverityPicker';
 import { getRecord, patchRecord } from '../db/records';
-import type { DailyRecord, Severity, SymptomKey } from '../db/types';
-import { SYMPTOM_KEYS, SYMPTOM_LABELS } from '../db/types';
+import type { DailyRecord, MaintenanceKey, Severity, SymptomKey } from '../db/types';
+import { MAINTENANCE_KEYS, MAINTENANCE_LABELS, SYMPTOM_KEYS, SYMPTOM_LABELS } from '../db/types';
 import { formatDateJa, todayStr } from '../lib/date';
 
 type FormState = Omit<DailyRecord, 'updatedAt'>;
@@ -21,12 +21,22 @@ const FLOW_OPTIONS = [
   { value: 3 as const, label: '多い' },
 ];
 
+const DISCHARGE_OPTIONS = [
+  { value: 0 as const, label: 'なし' },
+  { value: 1 as const, label: '少ない' },
+  { value: 2 as const, label: '普通' },
+  { value: 3 as const, label: '多い' },
+];
+
 export function Record() {
   const [searchParams] = useSearchParams();
   const date = searchParams.get('date') ?? todayStr();
   const navigate = useNavigate();
 
   const [form, setForm] = useState<FormState | null>(null);
+  // 「備考を選ぶと自由に打ち込める」ようにするためのUI状態(保存データ自体ではない)。
+  // 既にメモが入っている日を開いた場合は、最初から入力欄を出しておく。
+  const [showMemo, setShowMemo] = useState(false);
   // 離脱確認(useBlocker/beforeunload)はReactのstateではなくrefで持つ。
   // setState直後に即navigate()するhandleSaveのようなケースで、再描画が
   // 間に合わずuseBlockerのpredicateが古いdirty値を見てしまう(保存した
@@ -39,6 +49,7 @@ export function Record() {
       if (cancelled) return;
       const { updatedAt: _updatedAt, ...rest } = rec;
       setForm(rest);
+      setShowMemo(rec.memo.length > 0);
       dirtyRef.current = false;
     });
     return () => {
@@ -73,6 +84,17 @@ export function Record() {
       if (value === undefined) delete symptoms[key];
       else symptoms[key] = value;
       return { ...prev, symptoms };
+    });
+    dirtyRef.current = true;
+  }
+
+  function toggleMaintenance(key: MaintenanceKey) {
+    setForm((prev) => {
+      if (!prev) return prev;
+      const maintenance = prev.maintenance.includes(key)
+        ? prev.maintenance.filter((k) => k !== key)
+        : [...prev.maintenance, key];
+      return { ...prev, maintenance };
     });
     dirtyRef.current = true;
   }
@@ -138,28 +160,80 @@ export function Record() {
       </section>
 
       <section className="card">
+        <h2 style={{ marginTop: 0, fontSize: 14 }}>おりもの</h2>
+        <div role="group" aria-label="おりもの" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {DISCHARGE_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              className="chip"
+              aria-pressed={form.discharge === opt.value}
+              onClick={() => update({ discharge: form.discharge === opt.value ? null : opt.value })}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="card">
         <h2 style={{ marginTop: 0, fontSize: 14 }}>今日の気分</h2>
         <MoodStamps value={form.mood} onChange={(v) => update({ mood: v })} />
-        <label htmlFor="memo" style={{ display: 'block', margin: '16px 0 6px', fontWeight: 700 }}>
-          ひとことメモ(任意)
+      </section>
+
+      <section className="card">
+        <h2 style={{ marginTop: 0, fontSize: 14 }}>メンテナンス</h2>
+        <div role="group" aria-label="メンテナンス" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {MAINTENANCE_KEYS.map((key) => (
+            <button
+              key={key}
+              type="button"
+              className="chip"
+              aria-pressed={form.maintenance.includes(key)}
+              onClick={() => toggleMaintenance(key)}
+            >
+              {MAINTENANCE_LABELS[key]}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="card">
+        <h2 style={{ marginTop: 0, fontSize: 14 }}>備考</h2>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 36 }}>
+          <input
+            type="checkbox"
+            checked={showMemo}
+            onChange={(e) => {
+              setShowMemo(e.target.checked);
+              if (!e.target.checked) update({ memo: '' });
+            }}
+          />
+          備考を書く
         </label>
-        <textarea
-          id="memo"
-          value={form.memo}
-          maxLength={500}
-          rows={3}
-          style={{
-            width: '100%',
-            fontSize: 16,
-            fontFamily: 'inherit',
-            padding: 10,
-            borderRadius: 'var(--radius-button)',
-            border: '1px solid var(--color-line)',
-            resize: 'vertical',
-          }}
-          onChange={(e) => update({ memo: e.target.value })}
-        />
-        <p className="notice" style={{ textAlign: 'right', margin: '4px 0 0' }}>{form.memo.length}/500</p>
+        {showMemo && (
+          <>
+            <textarea
+              id="memo"
+              aria-label="備考"
+              value={form.memo}
+              maxLength={500}
+              rows={3}
+              style={{
+                width: '100%',
+                fontSize: 16,
+                fontFamily: 'inherit',
+                padding: 10,
+                marginTop: 8,
+                borderRadius: 'var(--radius-button)',
+                border: '1px solid var(--color-line)',
+                resize: 'vertical',
+              }}
+              onChange={(e) => update({ memo: e.target.value })}
+            />
+            <p className="notice" style={{ textAlign: 'right', margin: '4px 0 0' }}>{form.memo.length}/500</p>
+          </>
+        )}
       </section>
 
       <button type="button" className="btn btn-primary" style={{ width: '100%' }} onClick={handleSave}>

@@ -2,20 +2,30 @@
 
 ## 未対応・要フォロー
 
-- **【要対応・ユーザー作業】yuragi.willoa.netの公開(2026-12-14時点で未実施)**
-  - Cloudflareで`yuragi.willoa.net`のAレコードを`194.233.82.43`に追加(DNS onlyモード、既存の`coffee`等と同じ)
-  - DNS伝播後、ユーザー自身の端末でsudo操作が必要(このユーザーはnginx/certbot/systemctlへのpasswordless sudoが無いため): `sudo cp nginx-yuragi.willoa.net.conf /etc/nginx/sites-available/yuragi.willoa.net` → `sudo certbot --nginx -d yuragi.willoa.net` → `sudo ln -s ... sites-enabled/` → `sudo nginx -t` → `sudo systemctl reload nginx`。手順はREADME.md「本番デプロイ」section参照
-  - PM2側(`pm2 start server.js --name yuragi`、ポート3012)は実装セッション内で起動・`pm2 save`済み。コード更新時は`npm run build && pm2 restart yuragi`
-
 - **【要確認】実機・複数ブラウザでのビジュアル確認が未実施**
-  - このセッションはサンドボックス環境で、Playwright等によるヘッドレスブラウザ実行が`libatk-1.0.so.0`等のシステムライブラリ不足(sudoが無いためインストール不可)により動かなかった。vitest+@testing-library/reactでのDOMレベルの動作確認(55件のテスト、全画面の主要フロー)とビルド成功までは確認済みだが、**実際のiOS Safari / Android Chrome / デスクトップブラウザでの見た目・タッチ操作・PWAインストール動作は未確認**
-  - 特に確認してほしい点: カレンダー(`src/components/Calendar.tsx`)の4段階色分けと今日の枠線、下部タブバーの選択状態、Record画面の離脱確認ダイアログ(`useBlocker`)がiOS Safari含め各ブラウザで期待通り動くか、PWAとして「ホーム画面に追加」した際の表示・オフライン動作
-  - レポートのPDF生成(`src/report/pdf.ts`)はvitest上でjsPDF実行→バイト列生成までは確認済みだが、実ブラウザでのダウンロード・Web Share API・印刷ダイアログへのフォールバックは未確認
+  - サンドボックス環境でヘッドレスブラウザ(Playwright等)が動かせず(`libatk-1.0.so.0`等が不足、sudo不可)、DOMレベルのvitestテスト(72件)とビルド成功までしか確認できていない
+  - 特に確認してほしい点: ホームのカレンダー(`src/components/PeriodCalendar.tsx`)の月経実績・月経/排卵予定日・★備考マーク・●症状/メンテナンスマークが実機で見やすいか、`DaySummaryModal`の読み取り専用表示→「編集する」の流れ、Record画面の「備考を書く」チェックで入力欄が出る挙動、メンテナンスチップの複数選択
+  - レポートのPDF生成は実ブラウザでのダウンロード・Web Share API・印刷ダイアログへのフォールバックが未確認
+
+- **【検討事項】レポート(PDF)に「おりもの」「メンテナンス」を含めるか**
+  - 2026-12-15のセッションで追加した`discharge`(おりもの)・`maintenance`(メンテナンス)は、Record画面・ホームのカレンダー・`DaySummaryModal`には反映済みだが、`src/report/reportData.ts`/`pdf.ts`のレポート出力にはまだ含めていない(ユーザーから明示的な依頼が無かったため)。医師に見せる用途でおりものの情報が要るか等、必要なら次回確認してから実装する
 
 - **【要確認】簡易更年期指数(SMI)の中身**
   - 仕様書どおりレポート画面に項目(チェックボックス)のみ用意し、中身(設問・採点)は未実装。監修医の確認が必要な領域のため、採用する場合は別途設計書を起こすこと
 
+- **【設計メモ】排卵予定日の推定方法**
+  - `src/report/periodPrediction.ts`の`predictNextOvulation`は「次回月経開始予定日の14日前」という一般的な目安(黄体期14日)で計算しているだけで、基礎体温等は一切見ていない。個人差が大きいため、画面にも「目安」である旨を明記済み(`PeriodCalendar`の注記)
+
 ## 完了済み(アーカイブ用メモ)
 
-- Phase 1〜7ですべて実装完了(土台/記録ループ/振り返り/レポートPDF/設定/仕上げ/デプロイ準備)。詳細は`.claude/session-log.md`参照
-- vitest 55件・oxlint・`npm run build`すべて通過。PM2でserver.js起動・永続化済み(ローカルの範囲)
+- Phase 1〜7でMVP一式を実装・`yuragi.willoa.net`に公開済み(詳細は本ファイル旧版および`.claude/session-log.md`参照)
+- 2026-12-14: 保存後にuseBlockerが誤って離脱確認ダイアログを出す不具合、ヘッダー/下部タブがiOS Safariのバウンススクロールで動く不具合を修正。使い方ガイド(チュートリアルモーダル)を追加
+- 2026-12-15: 大規模な機能追加
+  - ホーム画面の「ワンタップ記録」「今週のホットフラッシュ」を削除し、カレンダー(月経実績・月経/排卵予定日・備考★・症状/メンテナンス●)に置き換え。日付タップで`DaySummaryModal`(読み取り専用)→「編集する」でRecordへ
+  - 「振り返り」タブを廃止し下部タブを4つ(ホーム/記録/レポート/設定)に。旧Review画面の機能はすべてホームに統合
+  - 症状を14種に拡張(腰痛・排卵痛・吐き気・倦怠感・胸の圧痛(左右)を追加、睡眠の質を削除)
+  - 「おりもの」欄(なし/少ない/普通/多い、月経とは独立)、「メンテナンス」欄(エステ/ネイル/受診/整体/美容院、複数選択)を追加
+  - 「備考」(旧ひとことメモ)をチェックで入力欄を出す方式に変更
+  - アプリ名表記を「yuragi」(アルファベット小文字)に統一
+  - アプリアイコン/faviconを淡いピンクの丸+手描き風線画の花束にリデザイン(`scripts/lib/bouquetSvg.mjs`、`@resvg/resvg-js`でラスタライズ、`npm run gen:icons`で再生成可能)。ユーザーと複数回やり取りして確定したデザイン
+  - vitest 72件・oxlint・`npm run build`すべて通過。本番(`yuragi.willoa.net`)へビルド反映・`pm2 restart yuragi`・`pm2 save`済み

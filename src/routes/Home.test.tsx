@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { db } from '../db/schema';
 import { addMedication } from '../db/medications';
-import { getRecord, saveRecord } from '../db/records';
+import { saveRecord } from '../db/records';
 import { markTutorialSeen } from '../lib/tutorialSeen';
 import { Home } from './Home';
 import { addDays, todayStr } from '../lib/date';
@@ -19,29 +19,90 @@ beforeEach(async () => {
 });
 
 function renderHome() {
-  const router = createMemoryRouter([{ path: '/', element: <Home /> }], { initialEntries: ['/'] });
+  const router = createMemoryRouter(
+    [
+      { path: '/', element: <Home /> },
+      { path: '/record', element: <div>record-stub</div> },
+    ],
+    { initialEntries: ['/'] },
+  );
   render(<RouterProvider router={router} />);
+  return router;
 }
 
 describe('Home screen', () => {
-  it('increments hotflash count on tap and can be undone', async () => {
+  it('shows a read-only day summary when a calendar cell is tapped, with no record', async () => {
     const user = userEvent.setup();
     renderHome();
 
-    const tapButton = await screen.findByRole('button', { name: 'ホットフラッシュを記録' });
-    await user.click(tapButton);
+    const today = todayStr();
+    const day = Number(today.slice(8, 10));
+    await user.click(await screen.findByRole('button', { name: new RegExp(`^${day}日:`) }));
 
-    await waitFor(async () => {
-      const rec = await getRecord(todayStr());
-      expect(rec.hotflashCount).toBe(1);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText('まだ記録がありません。')).toBeInTheDocument();
+  });
+
+  it('navigates to the record screen when 編集する is pressed in the day summary', async () => {
+    const user = userEvent.setup();
+    const router = renderHome();
+
+    const today = todayStr();
+    const day = Number(today.slice(8, 10));
+    await user.click(await screen.findByRole('button', { name: new RegExp(`^${day}日:`) }));
+    await user.click(await screen.findByRole('button', { name: '編集する' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/record'));
+    expect(router.state.location.search).toBe(`?date=${today}`);
+  });
+
+  it('shows recorded symptoms and memo in the day summary', async () => {
+    const today = todayStr();
+    await saveRecord({
+      date: today,
+      symptoms: { hotflash: 3 },
+      hotflashCount: 0,
+      headacheCount: 0,
+      palpitationCount: 0,
+      period: null,
+      flow: null,
+      discharge: null,
+      maintenance: ['salon'],
+      mood: null,
+      memo: 'よく眠れた',
+      updatedAt: 0,
     });
 
-    await user.click(await screen.findByRole('button', { name: '元に戻す' }));
+    const user = userEvent.setup();
+    renderHome();
+    const day = Number(today.slice(8, 10));
+    await user.click(await screen.findByRole('button', { name: new RegExp(`^${day}日:`) }));
 
-    await waitFor(async () => {
-      const rec = await getRecord(todayStr());
-      expect(rec.hotflashCount).toBe(0);
+    expect(await screen.findByText('ホットフラッシュ: 重い')).toBeInTheDocument();
+    expect(screen.getByText('メンテナンス: 美容院')).toBeInTheDocument();
+    expect(screen.getByText('よく眠れた')).toBeInTheDocument();
+  });
+
+  it('marks days with a recorded period on the calendar', async () => {
+    const today = todayStr();
+    await saveRecord({
+      date: today,
+      symptoms: {},
+      hotflashCount: 0,
+      headacheCount: 0,
+      palpitationCount: 0,
+      period: 'yes',
+      flow: 2,
+      discharge: null,
+      maintenance: [],
+      mood: null,
+      memo: '',
+      updatedAt: 0,
     });
+
+    renderHome();
+    const day = Number(today.slice(8, 10));
+    expect(await screen.findByRole('button', { name: `${day}日: 月経の記録あり` })).toBeInTheDocument();
   });
 
   it('shows a link to settings when no medications are registered', async () => {
@@ -74,6 +135,8 @@ describe('Home screen', () => {
       palpitationCount: 0,
       period: null,
       flow: null,
+      discharge: null,
+      maintenance: [],
       mood: null,
       memo: '',
       updatedAt: 0,

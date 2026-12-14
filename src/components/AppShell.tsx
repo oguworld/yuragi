@@ -4,7 +4,6 @@ import { BottomTabBar } from './BottomTabBar';
 const TITLES: Record<string, string> = {
   '/': 'ホーム',
   '/record': '記録',
-  '/review': '振り返り',
   '/report': 'レポート',
   '/settings': '設定',
   '/breathe': '呼吸ガイド',

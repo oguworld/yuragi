@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "start": "node server.js",
-    "gen:pdf-font": "node scripts/gen-pdf-font.mjs"
+    "gen:pdf-font": "node scripts/gen-pdf-font.mjs",
+    "gen:icons": "node scripts/gen-icons.mjs && node scripts/gen-favicon.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",
@@ -22,6 +23,7 @@
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",

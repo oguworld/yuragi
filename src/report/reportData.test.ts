@@ -11,6 +11,8 @@ function rec(date: string, patch: Partial<DailyRecord> = {}): DailyRecord {
     palpitationCount: 0,
     period: null,
     flow: null,
+    discharge: null,
+    maintenance: [],
     mood: null,
     memo: '',
     updatedAt: 0,
@@ -37,8 +39,8 @@ describe('buildReportData', () => {
     const hotflash = data.symptomRows.find((r) => r.key === 'hotflash')!;
     expect(hotflash.average).toBe(2);
     expect(hotflash.max).toBe(3);
-    const sleep = data.symptomRows.find((r) => r.key === 'sleep')!;
-    expect(sleep.average).toBeNull();
+    const chills = data.symptomRows.find((r) => r.key === 'chills')!;
+    expect(chills.average).toBeNull();
   });
 
   it('builds a sorted daily trend from per-day max severity', () => {

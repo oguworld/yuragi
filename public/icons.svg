@@ -6,11 +6,6 @@
   <symbol id="tab-record" viewBox="0 0 24 24">
     <path fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M5 19h14M14.5 4.5a1.5 1.5 0 0 1 2 2L7 16l-3.5 1L4.5 13.5z"/>
   </symbol>
-  <symbol id="tab-review" viewBox="0 0 24 24">
-    <path fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M4.5 6a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1zM4.5 10h15M8 3v4M16 3v4"/>
-    <circle cx="9" cy="14" r="1.1" fill="currentColor" stroke="none"/>
-    <circle cx="15" cy="14" r="1.1" fill="currentColor" stroke="none"/>
-  </symbol>
   <symbol id="tab-report" viewBox="0 0 24 24">
     <path fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M7 3.5h8l3 3v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-16a1 1 0 0 1 1-1Z"/>
     <path fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9 12h6M9 15.5h6M9 8.5h3"/>

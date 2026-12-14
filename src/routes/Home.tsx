@@ -1,36 +1,35 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BarChart, type BarChartDatum } from '../components/BarChart';
+import { DaySummaryModal } from '../components/DaySummaryModal';
+import { PeriodCalendar } from '../components/PeriodCalendar';
 import { TutorialModal } from '../components/TutorialModal';
-import { addDays, formatDateJa, startOfWeek, todayStr } from '../lib/date';
+import { addDays, endOfMonth, formatDateJa, startOfMonth, todayStr } from '../lib/date';
 import { hasSeenTutorial, markTutorialSeen } from '../lib/tutorialSeen';
 import { getLogsForDate, listMedications, setTaken } from '../db/medications';
-import { getRecord, getRecordsInRange, incrementCount } from '../db/records';
+import { getRecordsInRange } from '../db/records';
 import { SYMPTOM_KEYS } from '../db/types';
 import { hasConsecutiveHeavyFlow, hasConsecutiveSevereSymptom } from '../report/aggregate';
+import { predictNextOvulation, predictNextPeriodStart } from '../report/periodPrediction';
 
 const CONSULT_ADVISORY_WINDOW_DAYS = 14;
-
-const QUICK_FIELDS = [
-  { field: 'hotflashCount', label: 'ホットフラッシュ', icon: 'icon-hotflash' },
-  { field: 'headacheCount', label: '頭痛', icon: 'icon-headache' },
-  { field: 'palpitationCount', label: '動悸', icon: 'icon-palpitation' },
-] as const;
-
-type QuickField = (typeof QUICK_FIELDS)[number]['field'];
-
-const WEEKDAY_SHORT = ['月', '火', '水', '木', '金', '土', '日'];
+const PERIOD_HISTORY_DAYS = 180; // 周期推定に使う過去の参照期間(約6か月)
 
 export function Home() {
   const today = todayStr();
-  const record = useLiveQuery(() => getRecord(today), [today]);
+  const navigate = useNavigate();
   const medications = useLiveQuery(() => listMedications(), []);
   const logs = useLiveQuery(() => getLogsForDate(today), [today]);
-  const weekStart = startOfWeek(today);
-  const weekRecords = useLiveQuery(
-    () => getRecordsInRange(weekStart, addDays(weekStart, 6)),
-    [weekStart],
+
+  const [calendarMonth, setCalendarMonth] = useState(startOfMonth(today));
+  const monthRecords = useLiveQuery(
+    () => getRecordsInRange(startOfMonth(calendarMonth), endOfMonth(calendarMonth)),
+    [calendarMonth],
+  );
+  const periodHistoryStart = addDays(today, -(PERIOD_HISTORY_DAYS - 1));
+  const periodHistoryRecords = useLiveQuery(
+    () => getRecordsInRange(periodHistoryStart, today),
+    [periodHistoryStart, today],
   );
 
   const advisoryWindowStart = addDays(today, -(CONSULT_ADVISORY_WINDOW_DAYS - 1));
@@ -44,6 +43,8 @@ export function Home() {
         SYMPTOM_KEYS.some((key) => hasConsecutiveSevereSymptom(recentRecords, key))),
   );
 
+  const [summaryDate, setSummaryDate] = useState<string | null>(null);
+
   const [showTutorial, setShowTutorial] = useState(() => !hasSeenTutorial());
 
   function closeTutorial() {
@@ -51,11 +52,7 @@ export function Home() {
     setShowTutorial(false);
   }
 
-  const [undoField, setUndoField] = useState<QuickField | null>(null);
-  const undoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
   const location = useLocation();
-  const navigate = useNavigate();
   const [showSaved, setShowSaved] = useState(Boolean((location.state as { saved?: boolean } | null)?.saved));
 
   useEffect(() => {
@@ -66,32 +63,22 @@ export function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function handleTap(field: QuickField) {
-    await incrementCount(today, field, 1);
-    setUndoField(field);
-    clearTimeout(undoTimer.current);
-    undoTimer.current = setTimeout(() => setUndoField(null), 5000);
-  }
-
-  async function handleUndo(field: QuickField) {
-    clearTimeout(undoTimer.current);
-    setUndoField(null);
-    await incrementCount(today, field, -1);
-  }
-
   async function handleToggleMed(medId: string, time: string, taken: boolean) {
     await setTaken(today, medId, time, !taken);
   }
 
-  const countByDate = new Map((weekRecords ?? []).map((r) => [r.date, r.hotflashCount]));
-  const weekChartData: BarChartDatum[] = Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(weekStart, i);
-    return {
-      label: WEEKDAY_SHORT[i],
-      value: countByDate.get(date) ?? 0,
-      highlight: date === today,
-    };
-  });
+  const recordsByDate = new Map((monthRecords ?? []).map((r) => [r.date, r]));
+  const periodDates = new Set(
+    (monthRecords ?? []).filter((r) => r.period === 'yes' || r.period === 'spotting').map((r) => r.date),
+  );
+  const memoDates = new Set((monthRecords ?? []).filter((r) => r.memo.length > 0).map((r) => r.date));
+  const detailDates = new Set(
+    (monthRecords ?? [])
+      .filter((r) => Object.keys(r.symptoms).length > 0 || r.maintenance.length > 0)
+      .map((r) => r.date),
+  );
+  const predictedPeriodDate = periodHistoryRecords ? predictNextPeriodStart(periodHistoryRecords) : null;
+  const predictedOvulationDate = periodHistoryRecords ? predictNextOvulation(periodHistoryRecords) : null;
 
   const medRows = (medications ?? [])
     .filter((m) => m.enabled)
@@ -131,47 +118,6 @@ export function Home() {
       </Link>
 
       <section className="card">
-        <h3 style={{ marginTop: 0, fontSize: 14 }}>ワンタップ記録</h3>
-        <div style={{ display: 'flex', gap: 10 }}>
-          {QUICK_FIELDS.map(({ field, label, icon }) => (
-            <div key={field} style={{ flex: 1, textAlign: 'center' }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ width: '100%', flexDirection: 'column', height: 72, gap: 2 }}
-                onClick={() => handleTap(field)}
-                aria-label={`${label}を記録`}
-              >
-                <svg aria-hidden="true" style={{ width: 24, height: 24, stroke: 'currentColor', fill: 'none' }}>
-                  <use href={`/icons.svg#${icon}`} />
-                </svg>
-                <span style={{ fontSize: 11 }}>{label}</span>
-              </button>
-              <p style={{ margin: '6px 0 0', fontSize: 13 }}>
-                {record ? record[field] ?? 0 : 0}回
-              </p>
-              {undoField === field && (
-                <button
-                  type="button"
-                  onClick={() => handleUndo(field)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--color-accent)',
-                    fontSize: 11,
-                    textDecoration: 'underline',
-                    cursor: 'pointer',
-                  }}
-                >
-                  元に戻す
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="card">
         <h3 style={{ marginTop: 0, fontSize: 14 }}>今日の服薬</h3>
         {medRows.length === 0 ? (
           <p className="notice" style={{ margin: 0 }}>
@@ -202,8 +148,21 @@ export function Home() {
       </section>
 
       <section className="card">
-        <h3 style={{ marginTop: 0, fontSize: 14 }}>今週のホットフラッシュ</h3>
-        <BarChart data={weekChartData} ariaLabel={`今週のホットフラッシュ回数: ${weekChartData.map((d) => `${d.label}曜日${d.value}回`).join('、')}`} />
+        <h3 style={{ marginTop: 0, fontSize: 14 }}>カレンダー</h3>
+        <p className="notice" style={{ marginTop: 0 }}>
+          日付をタップすると、その日の記録内容を確認できます。
+        </p>
+        <PeriodCalendar
+          month={calendarMonth}
+          today={today}
+          periodDates={periodDates}
+          predictedPeriodDate={predictedPeriodDate}
+          predictedOvulationDate={predictedOvulationDate}
+          memoDates={memoDates}
+          detailDates={detailDates}
+          onSelectDate={(date) => setSummaryDate(date)}
+          onChangeMonth={setCalendarMonth}
+        />
       </section>
 
       <Link
@@ -222,6 +181,15 @@ export function Home() {
       </p>
 
       {showTutorial && <TutorialModal onClose={closeTutorial} />}
+
+      {summaryDate && (
+        <DaySummaryModal
+          date={summaryDate}
+          record={recordsByDate.get(summaryDate)}
+          onClose={() => setSummaryDate(null)}
+          onEdit={() => navigate(`/record?date=${summaryDate}`)}
+        />
+      )}
     </div>
   );
 }

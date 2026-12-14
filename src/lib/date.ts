@@ -63,3 +63,8 @@ export function eachDateInRange(start: string, end: string): string[] {
   }
   return dates;
 }
+
+/** aからbまでの日数(b - a)。bが未来なら正の値になる */
+export function diffDays(a: string, b: string): number {
+  return Math.round((fromDateStr(b).getTime() - fromDateStr(a).getTime()) / 86_400_000);
+}

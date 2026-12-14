@@ -88,6 +88,8 @@ describe('Settings screen', () => {
       palpitationCount: 0,
       period: null,
       flow: null,
+      discharge: null,
+      maintenance: [],
       mood: null,
       memo: '',
       updatedAt: 0,

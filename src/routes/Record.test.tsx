@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
@@ -33,10 +33,19 @@ describe('Record screen', () => {
     await user.click(screen.getAllByRole('button', { name: '重い' })[0]);
 
     await user.click(screen.getByRole('button', { name: 'あり' }));
-    await user.click(await screen.findByRole('button', { name: '多い' }));
+    const flowGroup = within(screen.getByRole('group', { name: '出血量' }));
+    await user.click(flowGroup.getByRole('button', { name: '多い' }));
+
+    const dischargeGroup = within(screen.getByRole('group', { name: 'おりもの' }));
+    await user.click(dischargeGroup.getByRole('button', { name: '普通' }));
+
     await user.click(screen.getByRole('button', { name: 'つらい' }));
 
-    const memo = screen.getByLabelText('ひとことメモ(任意)');
+    const maintenanceGroup = within(screen.getByRole('group', { name: 'メンテナンス' }));
+    await user.click(maintenanceGroup.getByRole('button', { name: '整体' }));
+
+    await user.click(screen.getByRole('checkbox', { name: '備考を書く' }));
+    const memo = screen.getByLabelText('備考');
     await user.type(memo, 'しんどい一日だった');
 
     await user.click(screen.getByRole('button', { name: '保存する' }));
@@ -46,8 +55,31 @@ describe('Record screen', () => {
       expect(rec.symptoms.hotflash).toBe(3);
       expect(rec.period).toBe('yes');
       expect(rec.flow).toBe(3);
+      expect(rec.discharge).toBe(2);
       expect(rec.mood).toBe(1);
+      expect(rec.maintenance).toEqual(['bodywork']);
       expect(rec.memo).toBe('しんどい一日だった');
+    });
+  });
+
+  it('records 寒気 as a symptom and おりもの independently of 月経', async () => {
+    const user = userEvent.setup();
+    renderRecord();
+    await screen.findByText('症状');
+
+    const chillsGroup = within(screen.getByRole('group', { name: '寒気' }));
+    await user.click(chillsGroup.getByRole('button', { name: '中くらい' }));
+
+    const dischargeGroup = within(screen.getByRole('group', { name: 'おりもの' }));
+    await user.click(dischargeGroup.getByRole('button', { name: 'なし' }));
+
+    await user.click(screen.getByRole('button', { name: '保存する' }));
+
+    await waitFor(async () => {
+      const rec = await getRecord(todayStr());
+      expect(rec.symptoms.chills).toBe(2);
+      expect(rec.discharge).toBe(0);
+      expect(rec.period).toBeNull();
     });
   });
 

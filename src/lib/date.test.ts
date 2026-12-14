@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, addMonths, eachDateInRange, endOfMonth, formatDateJa, fromDateStr, startOfMonth, startOfWeek, toDateStr } from './date';
+import { addDays, addMonths, diffDays, eachDateInRange, endOfMonth, formatDateJa, fromDateStr, startOfMonth, startOfWeek, toDateStr } from './date';
 
 describe('date utils (local-calendar, no UTC drift)', () => {
   it('round-trips toDateStr/fromDateStr', () => {
@@ -39,5 +39,11 @@ describe('date utils (local-calendar, no UTC drift)', () => {
       '2027-01-02',
     ]);
     expect(eachDateInRange('2026-12-13', '2026-12-13')).toEqual(['2026-12-13']);
+  });
+
+  it('computes the day difference between two dates', () => {
+    expect(diffDays('2026-12-01', '2026-12-29')).toBe(28);
+    expect(diffDays('2026-12-29', '2026-12-01')).toBe(-28);
+    expect(diffDays('2026-12-13', '2026-12-13')).toBe(0);
   });
 });
