@@ -105,7 +105,7 @@ export function Review() {
   return (
     <div>
       <section className="card">
-        <h3 style={{ marginTop: 0, fontSize: 14 }}>症状で絞り込む</h3>
+        <h2 style={{ marginTop: 0, fontSize: 14 }}>症状で絞り込む</h2>
         <div role="group" aria-label="症状で絞り込む" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" className="chip" aria-pressed={symptom === null} onClick={() => setSymptom(null)}>
             すべて

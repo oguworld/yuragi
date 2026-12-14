@@ -89,7 +89,7 @@ export function Report() {
   return (
     <div>
       <section className="card no-print">
-        <h3 style={{ marginTop: 0, fontSize: 14 }}>期間</h3>
+        <h2 style={{ marginTop: 0, fontSize: 14 }}>期間</h2>
         <div role="group" aria-label="期間" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
           <button type="button" className="chip" aria-pressed={rangeMode === 'month'} onClick={() => setRangeMode('month')}>
             直近1か月
@@ -128,7 +128,7 @@ export function Report() {
       </section>
 
       <section className="card no-print">
-        <h3 style={{ marginTop: 0, fontSize: 14 }}>含める項目</h3>
+        <h2 style={{ marginTop: 0, fontSize: 14 }}>含める項目</h2>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 36 }}>
           <input type="checkbox" checked={includeGraph} onChange={(e) => setIncludeGraph(e.target.checked)} />
           症状の推移グラフ
@@ -174,7 +174,7 @@ export function Report() {
       </section>
 
       <section className="card report-preview" style={{ background: 'var(--color-surface)' }}>
-        <h3 style={{ marginTop: 0, fontSize: 14 }}>プレビュー</h3>
+        <h2 style={{ marginTop: 0, fontSize: 14 }}>プレビュー</h2>
         <p className="notice" style={{ margin: '0 0 10px' }}>
           対象期間: {startDate} 〜 {endDate}
         </p>

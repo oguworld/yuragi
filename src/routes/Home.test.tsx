@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { db } from '../db/schema';
 import { addMedication } from '../db/medications';
-import { getRecord } from '../db/records';
+import { getRecord, saveRecord } from '../db/records';
 import { Home } from './Home';
-import { todayStr } from '../lib/date';
+import { addDays, todayStr } from '../lib/date';
 
 beforeEach(async () => {
   await db.dailyRecords.clear();
@@ -54,5 +54,31 @@ describe('Home screen', () => {
     expect(checkbox).not.toBeChecked();
     await user.click(checkbox);
     await waitFor(() => expect(checkbox).toBeChecked());
+  });
+
+  it('does not show the gentle consult advisory with no concerning records', async () => {
+    renderHome();
+    await screen.findByText('今日の調子はいかがですか?');
+    expect(screen.queryByText(/医療機関への受診をご検討ください/)).not.toBeInTheDocument();
+  });
+
+  it('shows the gentle consult advisory after 3 consecutive days of severe hotflash', async () => {
+    const today = todayStr();
+    const base = {
+      hotflashCount: 0,
+      headacheCount: 0,
+      palpitationCount: 0,
+      period: null,
+      flow: null,
+      mood: null,
+      memo: '',
+      updatedAt: 0,
+    };
+    await saveRecord({ ...base, date: addDays(today, -2), symptoms: { hotflash: 3 } });
+    await saveRecord({ ...base, date: addDays(today, -1), symptoms: { hotflash: 3 } });
+    await saveRecord({ ...base, date: today, symptoms: { hotflash: 3 } });
+
+    renderHome();
+    expect(await screen.findByText(/医療機関への受診をご検討ください/)).toBeInTheDocument();
   });
 });

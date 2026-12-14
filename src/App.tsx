@@ -1,6 +1,7 @@
 import { Route, RouterProvider, createBrowserRouter, createRoutesFromElements } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { ConsentGate } from './components/ConsentGate';
+import { Breathe } from './routes/Breathe';
 import { Consent } from './routes/Consent';
 import { Home } from './routes/Home';
 import { Record } from './routes/Record';
@@ -22,6 +23,7 @@ const router = createBrowserRouter(
           <Route path="/review" element={<Review />} />
           <Route path="/report" element={<Report />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/breathe" element={<Breathe />} />
         </Route>
       </Route>
     </>,

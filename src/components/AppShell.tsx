@@ -7,6 +7,7 @@ const TITLES: Record<string, string> = {
   '/review': '振り返り',
   '/report': 'レポート',
   '/settings': '設定',
+  '/breathe': '呼吸ガイド',
 };
 
 export function AppShell() {

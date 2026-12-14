@@ -110,7 +110,7 @@ export function Settings() {
   return (
     <div>
       <section className="card">
-        <h3 style={{ marginTop: 0, fontSize: 14 }}>服薬リマインダー</h3>
+        <h2 style={{ marginTop: 0, fontSize: 14 }}>服薬リマインダー</h2>
         {medications.length === 0 && <p className="notice" style={{ marginTop: 0 }}>登録されている薬はありません</p>}
         <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {medications.map((med) => (
@@ -209,7 +209,7 @@ export function Settings() {
       </section>
 
       <section className="card">
-        <h3 style={{ marginTop: 0, fontSize: 14 }}>通知</h3>
+        <h2 style={{ marginTop: 0, fontSize: 14 }}>通知</h2>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
           <input
             type="checkbox"
@@ -255,9 +255,12 @@ export function Settings() {
       </section>
 
       <section className="card">
-        <h3 style={{ marginTop: 0, fontSize: 14 }}>プライバシーとデータ</h3>
+        <h2 style={{ marginTop: 0, fontSize: 14 }}>プライバシーとデータ</h2>
         <p style={{ marginTop: 0 }}>
           記録はこの端末のブラウザ内だけに保存され、サーバーには送信されません。ブラウザのデータを消去したり端末を変更すると記録は失われるため、定期的なバックアップをおすすめします。
+        </p>
+        <p className="notice">
+          特にiPhone/iPadのSafariは、しばらく使わないとデータが自動的に消えることがあります。ブラウザの共有メニューから「ホーム画面に追加」しておくと消えにくくなります。
         </p>
         <p className="notice">
           同意日時: {settings.consentAcceptedAt ? formatDateTime(settings.consentAcceptedAt) : '未同意'}
@@ -293,12 +296,12 @@ export function Settings() {
       </section>
 
       <section className="card" style={{ borderColor: 'var(--color-danger)' }}>
-        <h3 style={{ marginTop: 0, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <h2 style={{ marginTop: 0, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
           <svg aria-hidden="true" style={{ width: 18, height: 18, stroke: 'var(--color-danger)', fill: 'none' }}>
             <use href="/icons.svg#icon-warning" />
           </svg>
           すぐ受診が必要なサイン
-        </h3>
+        </h2>
         <ul style={{ margin: 0, paddingLeft: 18 }}>
           {URGENT_MEDICAL_SIGNS.map((sign) => (
             <li key={sign}>{sign}</li>

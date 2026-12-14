@@ -85,7 +85,7 @@ export function Record() {
       <p className="notice" style={{ marginTop: 0 }}>{formatDateJa(date)}の記録</p>
 
       <section className="card">
-        <h3 style={{ marginTop: 0, fontSize: 14 }}>症状</h3>
+        <h2 style={{ marginTop: 0, fontSize: 14 }}>症状</h2>
         {SYMPTOM_KEYS.map((key) => (
           <SeverityPicker
             key={key}
@@ -97,7 +97,7 @@ export function Record() {
       </section>
 
       <section className="card">
-        <h3 style={{ marginTop: 0, fontSize: 14 }}>月経</h3>
+        <h2 style={{ marginTop: 0, fontSize: 14 }}>月経</h2>
         <div role="group" aria-label="月経" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
           {PERIOD_OPTIONS.map((opt) => (
             <button
@@ -134,7 +134,7 @@ export function Record() {
       </section>
 
       <section className="card">
-        <h3 style={{ marginTop: 0, fontSize: 14 }}>今日の気分</h3>
+        <h2 style={{ marginTop: 0, fontSize: 14 }}>今日の気分</h2>
         <MoodStamps value={form.mood} onChange={(v) => update({ mood: v })} />
         <label htmlFor="memo" style={{ display: 'block', margin: '16px 0 6px', fontWeight: 700 }}>
           ひとことメモ(任意)

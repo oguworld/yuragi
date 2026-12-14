@@ -5,6 +5,10 @@ import { BarChart, type BarChartDatum } from '../components/BarChart';
 import { addDays, formatDateJa, startOfWeek, todayStr } from '../lib/date';
 import { getLogsForDate, listMedications, setTaken } from '../db/medications';
 import { getRecord, getRecordsInRange, incrementCount } from '../db/records';
+import { SYMPTOM_KEYS } from '../db/types';
+import { hasConsecutiveHeavyFlow, hasConsecutiveSevereSymptom } from '../report/aggregate';
+
+const CONSULT_ADVISORY_WINDOW_DAYS = 14;
 
 const QUICK_FIELDS = [
   { field: 'hotflashCount', label: 'ホットフラッシュ', icon: 'icon-hotflash' },
@@ -25,6 +29,17 @@ export function Home() {
   const weekRecords = useLiveQuery(
     () => getRecordsInRange(weekStart, addDays(weekStart, 6)),
     [weekStart],
+  );
+
+  const advisoryWindowStart = addDays(today, -(CONSULT_ADVISORY_WINDOW_DAYS - 1));
+  const recentRecords = useLiveQuery(
+    () => getRecordsInRange(advisoryWindowStart, today),
+    [advisoryWindowStart, today],
+  );
+  const showConsultAdvisory = Boolean(
+    recentRecords &&
+      (hasConsecutiveHeavyFlow(recentRecords) ||
+        SYMPTOM_KEYS.some((key) => hasConsecutiveSevereSymptom(recentRecords, key))),
   );
 
   const [undoField, setUndoField] = useState<QuickField | null>(null);
@@ -85,6 +100,18 @@ export function Home() {
           style={{ background: 'var(--color-accent-soft)', borderColor: 'var(--color-accent)', color: 'var(--color-accent)' }}
         >
           記録を保存しました
+        </div>
+      )}
+      {showConsultAdvisory && (
+        <div className="card" style={{ borderColor: 'var(--color-danger)' }} role="status">
+          <p style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+            <svg aria-hidden="true" style={{ width: 18, height: 18, flexShrink: 0, marginTop: 2, stroke: 'var(--color-danger)', fill: 'none' }}>
+              <use href="/icons.svg#icon-warning" />
+            </svg>
+            <span>
+              出血の多い状態や重い症状が続いています。気になる場合は医療機関への受診をご検討ください。
+            </span>
+          </p>
         </div>
       )}
       <p className="notice" style={{ marginTop: 0 }}>{formatDateJa(today)}</p>
@@ -169,6 +196,17 @@ export function Home() {
         <h3 style={{ marginTop: 0, fontSize: 14 }}>今週のホットフラッシュ</h3>
         <BarChart data={weekChartData} ariaLabel={`今週のホットフラッシュ回数: ${weekChartData.map((d) => `${d.label}曜日${d.value}回`).join('、')}`} />
       </section>
+
+      <Link
+        to="/breathe"
+        className="card"
+        style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: 'var(--color-ink)' }}
+      >
+        <svg aria-hidden="true" style={{ width: 24, height: 24, stroke: 'var(--color-accent)', fill: 'none', flexShrink: 0 }}>
+          <use href="/icons.svg#icon-breathe" />
+        </svg>
+        <span>1分間の呼吸ガイドで、ひと休みしませんか?</span>
+      </Link>
 
       <p className="notice">
         このアプリは記録のためのもので、診断はしません。気になる症状は医療機関へご相談ください。
