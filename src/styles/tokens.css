@@ -33,6 +33,10 @@ html,
 body {
   margin: 0;
   padding: 0;
+  height: 100%;
+  /* ページ自体はスクロールさせず、.app-main側だけをスクロールさせる
+     (ヘッダー・下部タブバーが一緒に動いてしまうのを防ぐため) */
+  overflow: hidden;
 }
 
 body {
@@ -49,7 +53,8 @@ button {
 }
 
 #root {
-  min-height: 100dvh;
+  height: 100dvh;
   display: flex;
   justify-content: center;
+  overflow: hidden;
 }

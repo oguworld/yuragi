@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useBlocker, useNavigate, useSearchParams } from 'react-router-dom';
 import { MoodStamps } from '../components/MoodStamps';
 import { SeverityPicker } from '../components/SeverityPicker';
@@ -27,7 +27,11 @@ export function Record() {
   const navigate = useNavigate();
 
   const [form, setForm] = useState<FormState | null>(null);
-  const [dirty, setDirty] = useState(false);
+  // 離脱確認(useBlocker/beforeunload)はReactのstateではなくrefで持つ。
+  // setState直後に即navigate()するhandleSaveのようなケースで、再描画が
+  // 間に合わずuseBlockerのpredicateが古いdirty値を見てしまう(保存した
+  // のに確認ダイアログが出てしまう)レースコンディションを避けるため。
+  const dirtyRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,7 +39,7 @@ export function Record() {
       if (cancelled) return;
       const { updatedAt: _updatedAt, ...rest } = rec;
       setForm(rest);
-      setDirty(false);
+      dirtyRef.current = false;
     });
     return () => {
       cancelled = true;
@@ -43,23 +47,23 @@ export function Record() {
   }, [date]);
 
   useEffect(() => {
-    if (!dirty) return;
     const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
+      if (dirtyRef.current) e.preventDefault();
     };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
-  }, [dirty]);
+  }, []);
 
   const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname,
+    ({ currentLocation, nextLocation }) =>
+      dirtyRef.current && currentLocation.pathname !== nextLocation.pathname,
   );
 
   if (!form) return null;
 
   function update(patch: Partial<FormState>) {
     setForm((prev) => (prev ? { ...prev, ...patch } : prev));
-    setDirty(true);
+    dirtyRef.current = true;
   }
 
   function updateSymptom(key: SymptomKey, value: Severity | undefined) {
@@ -70,13 +74,13 @@ export function Record() {
       else symptoms[key] = value;
       return { ...prev, symptoms };
     });
-    setDirty(true);
+    dirtyRef.current = true;
   }
 
   async function handleSave() {
     if (!form) return;
     await patchRecord(date, form);
-    setDirty(false);
+    dirtyRef.current = false;
     navigate('/', { state: { saved: true } });
   }
 

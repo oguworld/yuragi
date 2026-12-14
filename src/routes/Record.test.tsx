@@ -67,4 +67,16 @@ describe('Record screen', () => {
     renderRecord('/record?date=2026-01-05');
     expect(await screen.findByText('1月5日(月)の記録')).toBeInTheDocument();
   });
+
+  it('navigates back to home after saving, without the unsaved-changes dialog blocking it', async () => {
+    const user = userEvent.setup();
+    renderRecord();
+    await screen.findByText('症状');
+
+    await user.click(screen.getAllByRole('button', { name: '軽い' })[0]); // フォームをdirtyにする
+    await user.click(screen.getByRole('button', { name: '保存する' }));
+
+    expect(await screen.findByText('home-stub')).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
 });
