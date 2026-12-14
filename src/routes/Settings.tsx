@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { TutorialModal } from '../components/TutorialModal';
 import { APP_NAME, APP_VERSION } from '../config/app';
 import { URGENT_MEDICAL_SIGNS } from '../config/medicalSigns';
 import { deleteAllData, exportBackup, importBackup, isBackupPayload } from '../db/backup';
@@ -23,6 +24,7 @@ export function Settings() {
   const [form, setForm] = useState<FormState | null>(null);
   const [deleteStep, setDeleteStep] = useState<0 | 1 | 2>(0);
   const [backupMessage, setBackupMessage] = useState<string | null>(null);
+  const [showTutorial, setShowTutorial] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!medications || !settings) return null;
@@ -109,6 +111,16 @@ export function Settings() {
 
   return (
     <div>
+      <section className="card">
+        <h2 style={{ marginTop: 0, fontSize: 14 }}>アプリの使い方</h2>
+        <p className="notice" style={{ marginTop: 0 }}>
+          各メニューの使い方を短いガイドで確認できます。
+        </p>
+        <button type="button" className="btn btn-secondary" style={{ width: '100%' }} onClick={() => setShowTutorial(true)}>
+          使い方ガイドを見る
+        </button>
+      </section>
+
       <section className="card">
         <h2 style={{ marginTop: 0, fontSize: 14 }}>服薬リマインダー</h2>
         {medications.length === 0 && <p className="notice" style={{ marginTop: 0 }}>登録されている薬はありません</p>}
@@ -316,21 +328,11 @@ export function Settings() {
         {APP_NAME} バージョン {APP_VERSION}
       </p>
 
+      {showTutorial && <TutorialModal onClose={() => setShowTutorial(false)} />}
+
       {deleteStep > 0 && (
-        <div
-          role="alertdialog"
-          aria-label="すべてのデータを削除"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.4)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 100,
-          }}
-        >
-          <div className="card" style={{ maxWidth: 320, margin: 16 }}>
+        <div className="modal-overlay" role="alertdialog" aria-label="すべてのデータを削除">
+          <div className="card modal-card">
             {deleteStep === 1 ? (
               <>
                 <p style={{ marginTop: 0 }}>すべての記録・薬・設定が完全に削除されます。元に戻すことはできません。</p>

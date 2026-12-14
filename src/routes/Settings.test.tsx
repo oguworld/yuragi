@@ -102,4 +102,15 @@ describe('Settings screen', () => {
     expect(await db.dailyRecords.count()).toBe(0);
     expect(await db.settings.count()).toBe(0);
   });
+
+  it('opens and closes the usage tutorial', async () => {
+    const user = userEvent.setup();
+    renderSettings();
+
+    await user.click(await screen.findByRole('button', { name: '使い方ガイドを見る' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'スキップ' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });

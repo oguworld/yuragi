@@ -2,7 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BarChart, type BarChartDatum } from '../components/BarChart';
+import { TutorialModal } from '../components/TutorialModal';
 import { addDays, formatDateJa, startOfWeek, todayStr } from '../lib/date';
+import { hasSeenTutorial, markTutorialSeen } from '../lib/tutorialSeen';
 import { getLogsForDate, listMedications, setTaken } from '../db/medications';
 import { getRecord, getRecordsInRange, incrementCount } from '../db/records';
 import { SYMPTOM_KEYS } from '../db/types';
@@ -41,6 +43,13 @@ export function Home() {
       (hasConsecutiveHeavyFlow(recentRecords) ||
         SYMPTOM_KEYS.some((key) => hasConsecutiveSevereSymptom(recentRecords, key))),
   );
+
+  const [showTutorial, setShowTutorial] = useState(() => !hasSeenTutorial());
+
+  function closeTutorial() {
+    markTutorialSeen();
+    setShowTutorial(false);
+  }
 
   const [undoField, setUndoField] = useState<QuickField | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -211,6 +220,8 @@ export function Home() {
       <p className="notice">
         このアプリは記録のためのもので、診断はしません。気になる症状は医療機関へご相談ください。
       </p>
+
+      {showTutorial && <TutorialModal onClose={closeTutorial} />}
     </div>
   );
 }

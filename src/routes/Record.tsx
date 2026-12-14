@@ -167,20 +167,8 @@ export function Record() {
       </button>
 
       {blocker.state === 'blocked' && (
-        <div
-          role="alertdialog"
-          aria-label="未保存の変更があります"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.4)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 100,
-          }}
-        >
-          <div className="card" style={{ maxWidth: 320, margin: 16 }}>
+        <div className="modal-overlay" role="alertdialog" aria-label="未保存の変更があります">
+          <div className="card modal-card">
             <p style={{ marginTop: 0 }}>保存されていない変更があります。このまま離れますか?</p>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <button type="button" className="btn btn-secondary" onClick={() => blocker.reset?.()}>

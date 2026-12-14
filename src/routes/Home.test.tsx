@@ -5,6 +5,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { db } from '../db/schema';
 import { addMedication } from '../db/medications';
 import { getRecord, saveRecord } from '../db/records';
+import { markTutorialSeen } from '../lib/tutorialSeen';
 import { Home } from './Home';
 import { addDays, todayStr } from '../lib/date';
 
@@ -12,6 +13,9 @@ beforeEach(async () => {
   await db.dailyRecords.clear();
   await db.medications.clear();
   await db.medicationLogs.clear();
+  // チュートリアルモーダルは別のdescribeブロックで個別にテストするため、
+  // それ以外のテストでは「既読」にしておいて自動表示されないようにする
+  markTutorialSeen();
 });
 
 function renderHome() {
@@ -80,5 +84,24 @@ describe('Home screen', () => {
 
     renderHome();
     expect(await screen.findByText(/医療機関への受診をご検討ください/)).toBeInTheDocument();
+  });
+});
+
+describe('Home screen tutorial', () => {
+  it('shows the tutorial automatically on first visit and hides it after closing', async () => {
+    localStorage.clear();
+    const user = userEvent.setup();
+    renderHome();
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'スキップ' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('does not show the tutorial again once it has been seen', async () => {
+    markTutorialSeen();
+    renderHome();
+    await screen.findByText('今日の調子はいかがですか?');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
