@@ -39,6 +39,13 @@ export const SEVERITY_LABELS: Record<Severity, string> = {
   3: '重い',
 };
 
+export const FLOW_LABELS: Record<0 | 1 | 2 | 3, string> = {
+  0: 'なし',
+  1: '少ない',
+  2: '普通',
+  3: '多い',
+};
+
 export interface DailyRecord {
   date: string; // 'YYYY-MM-DD'
   symptoms: Partial<Record<SymptomKey, Severity>>;

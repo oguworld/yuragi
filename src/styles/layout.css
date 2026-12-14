@@ -130,3 +130,21 @@
   color: var(--color-accent);
   font-weight: 700;
 }
+
+@media print {
+  .app-header,
+  .bottom-tab-bar,
+  .no-print {
+    display: none !important;
+  }
+  .app-root,
+  .app-main {
+    max-width: none;
+    padding: 0;
+    overflow: visible;
+  }
+  .report-preview {
+    border: none;
+    box-shadow: none;
+  }
+}

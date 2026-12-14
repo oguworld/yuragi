@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, addMonths, endOfMonth, formatDateJa, fromDateStr, startOfMonth, startOfWeek, toDateStr } from './date';
+import { addDays, addMonths, eachDateInRange, endOfMonth, formatDateJa, fromDateStr, startOfMonth, startOfWeek, toDateStr } from './date';
 
 describe('date utils (local-calendar, no UTC drift)', () => {
   it('round-trips toDateStr/fromDateStr', () => {
@@ -29,5 +29,15 @@ describe('date utils (local-calendar, no UTC drift)', () => {
   it('adds months and clamps to day 1', () => {
     expect(addMonths('2026-12-13', 1)).toBe('2027-01-01');
     expect(addMonths('2026-12-13', -1)).toBe('2026-11-01');
+  });
+
+  it('enumerates an inclusive date range, including across month boundaries', () => {
+    expect(eachDateInRange('2026-12-30', '2027-01-02')).toEqual([
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+    ]);
+    expect(eachDateInRange('2026-12-13', '2026-12-13')).toEqual(['2026-12-13']);
   });
 });

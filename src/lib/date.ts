@@ -52,3 +52,14 @@ export function addMonths(dateStr: string, delta: number): string {
   const d = fromDateStr(dateStr);
   return toDateStr(new Date(d.getFullYear(), d.getMonth() + delta, 1));
 }
+
+/** start〜end(両端含む)の日付文字列を列挙する。'YYYY-MM-DD'は辞書順=時系列順なので文字列比較でよい */
+export function eachDateInRange(start: string, end: string): string[] {
+  const dates: string[] = [];
+  let cur = start;
+  while (cur <= end) {
+    dates.push(cur);
+    cur = addDays(cur, 1);
+  }
+  return dates;
+}

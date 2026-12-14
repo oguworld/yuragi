@@ -21,14 +21,15 @@
 - PDF: `jspdf`のみ(html2canvas不使用)。印刷/共有は別途 `window.print()` 用CSS + Web Share API
 - PWA: `vite-plugin-pwa`(generateSW、`registerType:'autoUpdate'`)
 - アイコン: `public/icons.svg` のスプライト方式(`<use href="/icons.svg#id">`)。新規アイコンライブラリは追加しない
-- フォント: **セルフホストのNoto Sans JPは採用せず、OS標準の日本語フォントスタック**(`src/styles/tokens.css` の `--font-sans`)を使用する。理由: Noto Sans JPをフルセットで自前ホストすると数MB〜のprecacheになり初回表示3秒以内の要件と衝突する。システムフォントは追加リクエストが一切不要で「外部通信原則なし」に最も忠実。変更したい場合は`tokens.css`の1箇所
+- フォント(画面表示): **セルフホストのNoto Sans JPは採用せず、OS標準の日本語フォントスタック**(`src/styles/tokens.css` の `--font-sans`)を使用する。理由: Noto Sans JPをフルセットで自前ホストすると数MB〜のprecacheになり初回表示3秒以内の要件と衝突する。システムフォントは追加リクエストが一切不要で「外部通信原則なし」に最も忠実。変更したい場合は`tokens.css`の1箇所
+- フォント(PDF内部): jsPDFは画面のCSSフォントを使えず自前でフォントを埋め込む必要があるため、`public/fonts/NotoSansJP-{Regular,Bold}.ttf`(常用漢字2,136字+かな+ASCII+記号だけのサブセット、各約930KB)を同梱し`src/report/pdf.ts`で`doc.addFont()`する。生成・再生成は`npm run gen:pdf-font`(`scripts/gen-pdf-font.mjs`、Google Fonts配布のNoto Sans JPをダウンロードして`subset-font`で軽量化)。収録文字を増やす場合はそのスクリプトのEXTRA定数に追記してから再実行する
 - 通知: VAPID/Push通知は「サーバーにユーザーデータを持たない」方針と矛盾するため実装しない。フォアグラウンド復帰時にリマインド時刻超過をチェックしてローカル通知を出すbest-effort方式のみ。不可の場合はホームの服薬チェックで代替
 - テスト: `vitest`(+`fake-indexeddb`でIndexedDBをモック)。データ層CRUD・`src/report/aggregate.ts` の集計関数は単体テスト必須
 - 日付はすべて `src/lib/date.ts` 経由で扱う(端末ローカルの `YYYY-MM-DD`)。`new Date('YYYY-MM-DD')`やUTCの`toISOString()`を直接使うとタイムゾーンによって日付がずれるため禁止
 
 ## 許可済み依存パッケージ(これ以外を追加する場合は本ファイルに追記してから)
 dependencies: `react-router-dom`, `dexie`, `dexie-react-hooks`, `jspdf`, `express`(本番サーバー用)
-devDependencies: `vite-plugin-pwa`, `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `jsdom`, `fake-indexeddb`
+devDependencies: `vite-plugin-pwa`, `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `jsdom`, `fake-indexeddb`, `subset-font`, `joyo-kanji`(どちらも`gen:pdf-font`スクリプト専用。アプリ本体の実行時には使わない)
 
 ## データモデル(IndexedDB、`src/db/types.ts`)
 `DailyRecord`(主キー`date`)、`Medication`、`MedicationLog`(複合キー`[date+medId+time]`)、`Settings`(単一行、`id:'settings'`固定)。CRUDは `src/db/records.ts` / `medications.ts` / `settings.ts`。バックアップ書き出し/読み込み・全削除は `src/db/backup.ts`。

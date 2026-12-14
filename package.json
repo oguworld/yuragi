@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "start": "node server.js"
+    "start": "node server.js",
+    "gen:pdf-font": "node scripts/gen-pdf-font.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",
@@ -29,8 +30,10 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "fake-indexeddb": "^6.2.9",
+    "joyo-kanji": "^0.2.1",
     "jsdom": "^29.1.1",
     "oxlint": "^1.94.0",
+    "subset-font": "^2.10.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",

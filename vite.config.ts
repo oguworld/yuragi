@@ -1,6 +1,9 @@
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
+
+const emptyShim = fileURLToPath(new URL('./src/shims/empty.ts', import.meta.url))
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -8,11 +11,19 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
   },
+  resolve: {
+    alias: {
+      // jsPDFの未使用プラグイン(.html()や.addSvgAsImage())が動的importするだけで、呼び出すことはない
+      html2canvas: emptyShim,
+      dompurify: emptyShim,
+      canvg: emptyShim,
+    },
+  },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons.svg'],
+      includeAssets: ['favicon.svg', 'icons.svg', 'fonts/*.ttf'],
       manifest: {
         id: '/',
         name: 'ゆらぎ手帳',
@@ -31,7 +42,10 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,ttf}'],
+        // PDFに埋め込む日本語フォント(~1MB x2)は完全オフラインでのPDF生成に必要なため
+        // precacheに含める。既定の上限(2MB)だとwarningになるため引き上げておく。
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
       },
       devOptions: {
