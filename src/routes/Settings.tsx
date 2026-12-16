@@ -28,6 +28,16 @@ export function Settings() {
   const [showTutorial, setShowTutorial] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // 平均周期日数は入力途中の文字列をいったんローカルで保持し、
+  // 確定(blur)時にだけ範囲に収めてDBへ保存する(1文字ごとに丸めるとカクつくため)。
+  // DB側の値が変わった(読み込み完了・バックアップ復元等)ときだけレンダー中に同期する
+  const [cycleDaysText, setCycleDaysText] = useState('');
+  const [syncedCycleAverageDays, setSyncedCycleAverageDays] = useState<number | null>(null);
+  if (settings && settings.cycleAverageDays !== syncedCycleAverageDays) {
+    setSyncedCycleAverageDays(settings.cycleAverageDays);
+    setCycleDaysText(settings.cycleAverageDays?.toString() ?? '');
+  }
+
   if (!medications || !settings) return null;
 
   function openNewForm() {
@@ -61,7 +71,7 @@ export function Settings() {
     await patchSettings({ cycleLastPeriodStart: value || null });
   }
 
-  async function handleChangeCycleAverageDays(value: string) {
+  async function handleCommitCycleAverageDays(value: string) {
     if (!value) {
       await patchSettings({ cycleAverageDays: null });
       return;
@@ -255,8 +265,9 @@ export function Settings() {
             inputMode="numeric"
             min={MIN_CYCLE_DAYS}
             max={MAX_CYCLE_DAYS}
-            value={settings.cycleAverageDays ?? ''}
-            onChange={(e) => handleChangeCycleAverageDays(e.target.value)}
+            value={cycleDaysText}
+            onChange={(e) => setCycleDaysText(e.target.value)}
+            onBlur={(e) => handleCommitCycleAverageDays(e.target.value)}
             style={{ display: 'block', width: 100, fontSize: 16, padding: 8, marginTop: 4, borderRadius: 'var(--radius-button)', border: '1px solid var(--color-line)' }}
           />
         </label>

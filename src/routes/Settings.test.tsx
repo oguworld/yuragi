@@ -125,6 +125,7 @@ describe('Settings screen', () => {
 
     const daysInput = screen.getByLabelText('平均周期日数');
     fireEvent.change(daysInput, { target: { value: '28' } });
+    fireEvent.blur(daysInput);
 
     await waitFor(async () => {
       const settings = await getSettings();
@@ -133,15 +134,31 @@ describe('Settings screen', () => {
     });
   });
 
-  it('clamps the average cycle length to the valid range', async () => {
+  it('clamps the average cycle length to the valid range on blur', async () => {
     renderSettings();
 
     const daysInput = await screen.findByLabelText('平均周期日数');
     fireEvent.change(daysInput, { target: { value: '9999' } });
+    fireEvent.blur(daysInput);
 
     await waitFor(async () => {
       const settings = await getSettings();
       expect(settings.cycleAverageDays).toBe(60);
     });
+  });
+
+  it('does not clamp or save while the user is still typing each digit', async () => {
+    const user = userEvent.setup();
+    renderSettings();
+
+    const daysInput = (await screen.findByLabelText('平均周期日数')) as HTMLInputElement;
+    await user.type(daysInput, '28');
+    // blurする前はDBへ保存されず、入力中の表示も丸められない
+    expect(daysInput.value).toBe('28');
+    expect((await getSettings()).cycleAverageDays).toBeNull();
+
+    await user.tab(); // blur
+    await waitFor(async () => expect((await getSettings()).cycleAverageDays).toBe(28));
+    expect(daysInput.value).toBe('28');
   });
 });
