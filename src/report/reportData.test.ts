@@ -5,7 +5,7 @@ import { buildReportData } from './reportData';
 function rec(date: string, patch: Partial<DailyRecord> = {}): DailyRecord {
   return {
     date,
-    symptoms: {},
+    symptoms: [],
     hotflashCount: 0,
     headacheCount: 0,
     palpitationCount: 0,
@@ -22,9 +22,9 @@ function rec(date: string, patch: Partial<DailyRecord> = {}): DailyRecord {
 
 describe('buildReportData', () => {
   const records: DailyRecord[] = [
-    rec('2026-12-01', { symptoms: { hotflash: 1 }, period: 'yes', flow: 2 }),
-    rec('2026-12-02', { symptoms: { hotflash: 3, headache: 2 }, period: 'yes', flow: 3 }),
-    rec('2026-12-03', { symptoms: {}, period: 'no' }),
+    rec('2026-12-01', { symptoms: ['hotflash'], period: 'yes', flow: 2 }),
+    rec('2026-12-02', { symptoms: ['hotflash', 'headache'], period: 'yes', flow: 3 }),
+    rec('2026-12-03', { symptoms: [], period: 'no' }),
   ];
   const medications: Medication[] = [
     { id: 'm1', name: 'HRTパッチ', times: ['08:00'], enabled: true, createdAt: 0 },
@@ -34,21 +34,22 @@ describe('buildReportData', () => {
     { date: '2026-12-02', medId: 'm1', time: '08:00', taken: false },
   ];
 
-  it('computes per-symptom average/max', () => {
+  it('counts how many days each symptom was selected', () => {
     const data = buildReportData(records, medications, logs, '2026-12-01', '2026-12-03');
     const hotflash = data.symptomRows.find((r) => r.key === 'hotflash')!;
-    expect(hotflash.average).toBe(2);
-    expect(hotflash.max).toBe(3);
+    expect(hotflash.count).toBe(2);
+    const headache = data.symptomRows.find((r) => r.key === 'headache')!;
+    expect(headache.count).toBe(1);
     const chills = data.symptomRows.find((r) => r.key === 'chills')!;
-    expect(chills.average).toBeNull();
+    expect(chills.count).toBe(0);
   });
 
-  it('builds a sorted daily trend from per-day max severity', () => {
+  it('builds a sorted daily trend from the number of symptoms selected', () => {
     const data = buildReportData(records, medications, logs, '2026-12-01', '2026-12-03');
     expect(data.trendPoints).toEqual([
       { date: '2026-12-01', value: 1 },
-      { date: '2026-12-02', value: 3 },
-      { date: '2026-12-03', value: null },
+      { date: '2026-12-02', value: 2 },
+      { date: '2026-12-03', value: 0 },
     ]);
   });
 

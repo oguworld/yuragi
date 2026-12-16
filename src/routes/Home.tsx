@@ -8,18 +8,21 @@ import { addDays, endOfMonth, formatDateJa, startOfMonth, todayStr } from '../li
 import { hasSeenTutorial, markTutorialSeen } from '../lib/tutorialSeen';
 import { getLogsForDate, listMedications, setTaken } from '../db/medications';
 import { getRecordsInRange } from '../db/records';
+import { getSettings } from '../db/settings';
 import { SYMPTOM_KEYS } from '../db/types';
-import { hasConsecutiveHeavyFlow, hasConsecutiveSevereSymptom } from '../report/aggregate';
-import { predictNextOvulation, predictNextPeriodStart } from '../report/periodPrediction';
+import { hasConsecutiveHeavyFlow, hasConsecutiveSymptom } from '../report/aggregate';
+import { fertileWindowFrom, periodDayNumbers, resolveNextPeriodStart } from '../report/periodPrediction';
 
 const CONSULT_ADVISORY_WINDOW_DAYS = 14;
 const PERIOD_HISTORY_DAYS = 180; // 周期推定に使う過去の参照期間(約6か月)
+const PERIOD_DAY_NUMBER_LOOKBACK_DAYS = 14; // 月経日数の数え上げで、月初に月経が続いている場合に備えた余裕日数
 
 export function Home() {
   const today = todayStr();
   const navigate = useNavigate();
   const medications = useLiveQuery(() => listMedications(), []);
   const logs = useLiveQuery(() => getLogsForDate(today), [today]);
+  const settings = useLiveQuery(() => getSettings(), []);
 
   const [calendarMonth, setCalendarMonth] = useState(startOfMonth(today));
   const monthRecords = useLiveQuery(
@@ -31,6 +34,11 @@ export function Home() {
     () => getRecordsInRange(periodHistoryStart, today),
     [periodHistoryStart, today],
   );
+  const dayNumberRangeStart = addDays(startOfMonth(calendarMonth), -PERIOD_DAY_NUMBER_LOOKBACK_DAYS);
+  const dayNumberRecords = useLiveQuery(
+    () => getRecordsInRange(dayNumberRangeStart, endOfMonth(calendarMonth)),
+    [dayNumberRangeStart, calendarMonth],
+  );
 
   const advisoryWindowStart = addDays(today, -(CONSULT_ADVISORY_WINDOW_DAYS - 1));
   const recentRecords = useLiveQuery(
@@ -40,7 +48,7 @@ export function Home() {
   const showConsultAdvisory = Boolean(
     recentRecords &&
       (hasConsecutiveHeavyFlow(recentRecords) ||
-        SYMPTOM_KEYS.some((key) => hasConsecutiveSevereSymptom(recentRecords, key))),
+        SYMPTOM_KEYS.some((key) => hasConsecutiveSymptom(recentRecords, key))),
   );
 
   const [summaryDate, setSummaryDate] = useState<string | null>(null);
@@ -74,11 +82,19 @@ export function Home() {
   const memoDates = new Set((monthRecords ?? []).filter((r) => r.memo.length > 0).map((r) => r.date));
   const detailDates = new Set(
     (monthRecords ?? [])
-      .filter((r) => Object.keys(r.symptoms).length > 0 || r.maintenance.length > 0)
+      .filter((r) => r.symptoms.length > 0 || r.maintenance.length > 0)
       .map((r) => r.date),
   );
-  const predictedPeriodDate = periodHistoryRecords ? predictNextPeriodStart(periodHistoryRecords) : null;
-  const predictedOvulationDate = periodHistoryRecords ? predictNextOvulation(periodHistoryRecords) : null;
+  const predictedPeriodDate = periodHistoryRecords
+    ? resolveNextPeriodStart(
+        periodHistoryRecords,
+        settings?.cycleLastPeriodStart ?? null,
+        settings?.cycleAverageDays ?? null,
+        today,
+      )
+    : null;
+  const fertileWindow = fertileWindowFrom(predictedPeriodDate);
+  const dayNumbers = dayNumberRecords ? periodDayNumbers(dayNumberRecords) : new Map<string, number>();
 
   const medRows = (medications ?? [])
     .filter((m) => m.enabled)
@@ -156,8 +172,9 @@ export function Home() {
           month={calendarMonth}
           today={today}
           periodDates={periodDates}
+          periodDayNumbers={dayNumbers}
           predictedPeriodDate={predictedPeriodDate}
-          predictedOvulationDate={predictedOvulationDate}
+          fertileWindow={fertileWindow}
           memoDates={memoDates}
           detailDates={detailDates}
           onSelectDate={(date) => setSummaryDate(date)}

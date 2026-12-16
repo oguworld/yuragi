@@ -22,9 +22,9 @@ const sampleData: ReportData = {
   startDate: '2026-12-01',
   endDate: '2026-12-13',
   symptomRows: [
-    { key: 'hotflash', label: 'ホットフラッシュ', average: 1.5, max: 3 },
-    { key: 'chills', label: '寒気', average: null, max: null },
-  ] as ReportData['symptomRows'],
+    { key: 'hotflash', label: 'ホットフラッシュ', count: 5 },
+    { key: 'chills', label: '寒気', count: 0 },
+  ],
   trendPoints: [
     { date: '2026-12-01', value: 1 },
     { date: '2026-12-02', value: null },

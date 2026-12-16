@@ -1,5 +1,5 @@
 import type { DailyRecord } from '../db/types';
-import { FLOW_LABELS, MAINTENANCE_LABELS, SEVERITY_LABELS, SYMPTOM_KEYS, SYMPTOM_LABELS, type Severity } from '../db/types';
+import { FLOW_LABELS, MAINTENANCE_LABELS, SYMPTOM_LABELS } from '../db/types';
 import { formatDateJa } from '../lib/date';
 
 const MOOD_LABELS: Record<1 | 2 | 3 | 4 | 5, string> = {
@@ -18,14 +18,11 @@ interface DaySummaryModalProps {
 }
 
 export function DaySummaryModal({ date, record, onClose, onEdit }: DaySummaryModalProps) {
-  const symptomRows = SYMPTOM_KEYS.filter((key) => record?.symptoms[key] !== undefined).map((key) => ({
-    label: SYMPTOM_LABELS[key],
-    severity: record!.symptoms[key] as Severity,
-  }));
+  const symptomLabels = (record?.symptoms ?? []).map((key) => SYMPTOM_LABELS[key]);
   const maintenanceLabels = (record?.maintenance ?? []).map((key) => MAINTENANCE_LABELS[key]);
   const hasPeriod = record?.period === 'yes' || record?.period === 'spotting';
   const hasAnything =
-    symptomRows.length > 0 ||
+    symptomLabels.length > 0 ||
     maintenanceLabels.length > 0 ||
     hasPeriod ||
     (record?.discharge ?? null) !== null ||
@@ -41,17 +38,8 @@ export function DaySummaryModal({ date, record, onClose, onEdit }: DaySummaryMod
           <p className="notice">まだ記録がありません。</p>
         ) : (
           <div style={{ fontSize: 14 }}>
-            {symptomRows.length > 0 && (
-              <div style={{ marginBottom: 10 }}>
-                <strong style={{ fontSize: 13 }}>症状</strong>
-                <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
-                  {symptomRows.map((row) => (
-                    <li key={row.label}>
-                      {row.label}: {SEVERITY_LABELS[row.severity]}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            {symptomLabels.length > 0 && (
+              <p style={{ margin: '0 0 6px' }}>症状: {symptomLabels.join('、')}</p>
             )}
 
             {hasPeriod && (

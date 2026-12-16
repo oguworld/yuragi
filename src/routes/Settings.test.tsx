@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
@@ -82,7 +82,7 @@ describe('Settings screen', () => {
     const user = userEvent.setup();
     await saveRecord({
       date: '2026-12-01',
-      symptoms: { hotflash: 1 },
+      symptoms: ['hotflash'],
       hotflashCount: 1,
       headacheCount: 0,
       palpitationCount: 0,
@@ -114,5 +114,34 @@ describe('Settings screen', () => {
 
     await user.click(screen.getByRole('button', { name: 'スキップ' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('saves the manually entered cycle start date and average length', async () => {
+    renderSettings();
+
+    const dateInput = await screen.findByLabelText('前回の月経開始日');
+    fireEvent.change(dateInput, { target: { value: '2026-11-01' } });
+    await waitFor(async () => expect((await getSettings()).cycleLastPeriodStart).toBe('2026-11-01'));
+
+    const daysInput = screen.getByLabelText('平均周期日数');
+    fireEvent.change(daysInput, { target: { value: '28' } });
+
+    await waitFor(async () => {
+      const settings = await getSettings();
+      expect(settings.cycleLastPeriodStart).toBe('2026-11-01');
+      expect(settings.cycleAverageDays).toBe(28);
+    });
+  });
+
+  it('clamps the average cycle length to the valid range', async () => {
+    renderSettings();
+
+    const daysInput = await screen.findByLabelText('平均周期日数');
+    fireEvent.change(daysInput, { target: { value: '9999' } });
+
+    await waitFor(async () => {
+      const settings = await getSettings();
+      expect(settings.cycleAverageDays).toBe(60);
+    });
   });
 });

@@ -8,6 +8,7 @@ import { deleteAllData, exportBackup, importBackup, isBackupPayload } from '../d
 import { addMedication, deleteMedication, listMedications, updateMedication } from '../db/medications';
 import { getSettings, patchSettings } from '../db/settings';
 import type { Medication } from '../db/types';
+import { MAX_CYCLE_DAYS, MIN_CYCLE_DAYS } from '../report/periodPrediction';
 
 type FormState = { id: string | 'new'; name: string; times: string[] };
 
@@ -54,6 +55,19 @@ export function Settings() {
     if (window.confirm(`「${med.name}」を削除しますか?この薬の服薬記録も削除されます。`)) {
       await deleteMedication(med.id);
     }
+  }
+
+  async function handleChangeCycleLastStart(value: string) {
+    await patchSettings({ cycleLastPeriodStart: value || null });
+  }
+
+  async function handleChangeCycleAverageDays(value: string) {
+    if (!value) {
+      await patchSettings({ cycleAverageDays: null });
+      return;
+    }
+    const days = Math.min(MAX_CYCLE_DAYS, Math.max(MIN_CYCLE_DAYS, Number(value)));
+    await patchSettings({ cycleAverageDays: days });
   }
 
   async function handleToggleNotify(checked: boolean) {
@@ -218,6 +232,37 @@ export function Settings() {
             薬を追加
           </button>
         )}
+      </section>
+
+      <section className="card">
+        <h2 style={{ marginTop: 0, fontSize: 14 }}>周期の設定</h2>
+        <p className="notice" style={{ marginTop: 0 }}>
+          記録から3周期分(月経開始日が3回)そろうまでは、ここで入力した前回の月経開始日と平均周期日数から次回の月経予定日・妊娠しやすい期間を見積もります。記録が3周期分そろうと、以降は記録から自動で計算します。
+        </p>
+        <label style={{ display: 'block', marginBottom: 8 }}>
+          前回の月経開始日
+          <input
+            type="date"
+            value={settings.cycleLastPeriodStart ?? ''}
+            onChange={(e) => handleChangeCycleLastStart(e.target.value)}
+            style={{ display: 'block', fontSize: 16, padding: 8, marginTop: 4, borderRadius: 'var(--radius-button)', border: '1px solid var(--color-line)' }}
+          />
+        </label>
+        <label style={{ display: 'block' }}>
+          平均周期日数
+          <input
+            type="number"
+            inputMode="numeric"
+            min={MIN_CYCLE_DAYS}
+            max={MAX_CYCLE_DAYS}
+            value={settings.cycleAverageDays ?? ''}
+            onChange={(e) => handleChangeCycleAverageDays(e.target.value)}
+            style={{ display: 'block', width: 100, fontSize: 16, padding: 8, marginTop: 4, borderRadius: 'var(--radius-button)', border: '1px solid var(--color-line)' }}
+          />
+        </label>
+        <p className="notice" style={{ marginBottom: 0 }}>
+          {MIN_CYCLE_DAYS}〜{MAX_CYCLE_DAYS}日の範囲で入力してください。
+        </p>
       </section>
 
       <section className="card">

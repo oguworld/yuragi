@@ -6,20 +6,26 @@ interface PeriodCalendarProps {
   month: string; // 'YYYY-MM-01'
   today: string;
   periodDates: Set<string>; // 月経の記録がある日(実績)
+  periodDayNumbers: Map<string, number>; // 実績月経日の「生理N日目」(1始まり)
   predictedPeriodDate: string | null; // 次回の月経開始予定日(目安、1日のみ)
-  predictedOvulationDate: string | null; // 次回の排卵予定日(目安、1日のみ)
+  fertileWindow: { start: string; end: string } | null; // 妊娠しやすい期間(目安、排卵予定日を含む帯)
   memoDates: Set<string>; // 備考が書かれている日
   detailDates: Set<string>; // 症状・メンテナンスの記録がある日
   onSelectDate: (date: string) => void;
   onChangeMonth: (month: string) => void;
 }
 
+function isInRange(date: string, range: { start: string; end: string } | null): boolean {
+  return range !== null && date >= range.start && date <= range.end;
+}
+
 export function PeriodCalendar({
   month,
   today,
   periodDates,
+  periodDayNumbers,
   predictedPeriodDate,
-  predictedOvulationDate,
+  fertileWindow,
   memoDates,
   detailDates,
   onSelectDate,
@@ -77,15 +83,16 @@ export function PeriodCalendar({
           const isToday = date === today;
           const isPeriod = periodDates.has(date);
           const isPredictedPeriod = !isPeriod && date === predictedPeriodDate;
-          const isPredictedOvulation = !isPeriod && !isPredictedPeriod && date === predictedOvulationDate;
+          const isFertile = !isPeriod && !isPredictedPeriod && isInRange(date, fertileWindow);
           const hasMemo = memoDates.has(date);
           const hasDetail = detailDates.has(date);
+          const dayNumber = periodDayNumbers.get(date);
           const day = fromDateStr(date).getDate();
 
           const labelParts: string[] = [];
-          if (isPeriod) labelParts.push('月経の記録あり');
+          if (isPeriod) labelParts.push(dayNumber ? `月経の記録あり(生理${dayNumber}日目)` : '月経の記録あり');
           if (isPredictedPeriod) labelParts.push('次回の月経開始予定日(目安)');
-          if (isPredictedOvulation) labelParts.push('排卵予定日(目安)');
+          if (isFertile) labelParts.push('妊娠しやすい期間(目安)');
           if (hasMemo) labelParts.push('備考あり');
           if (hasDetail) labelParts.push('症状・メンテナンスの記録あり');
           if (labelParts.length === 0) labelParts.push('記録なし');
@@ -105,12 +112,10 @@ export function PeriodCalendar({
                   ? '2px solid var(--color-accent)'
                   : isPredictedPeriod
                     ? '2px dashed var(--color-accent)'
-                    : isPredictedOvulation
-                      ? '2px dotted var(--color-accent)'
-                      : '1px solid var(--color-line)',
+                    : '1px solid var(--color-line)',
                 background: isPeriod
                   ? 'var(--color-accent-strong-cal)'
-                  : isPredictedPeriod || isPredictedOvulation
+                  : isPredictedPeriod || isFertile
                     ? 'var(--color-accent-soft)'
                     : 'var(--color-surface)',
                 color: isPeriod ? '#ffffff' : 'var(--color-ink)',
@@ -119,6 +124,30 @@ export function PeriodCalendar({
               }}
             >
               {day}
+              {isFertile && (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    bottom: 2,
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    border: '1.3px solid var(--color-accent)',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              )}
+              {isPeriod && dayNumber !== undefined && (
+                <span
+                  aria-hidden="true"
+                  style={{ position: 'absolute', bottom: 1, left: '50%', transform: 'translateX(-50%)', fontSize: 8, lineHeight: 1 }}
+                >
+                  {dayNumber}日目
+                </span>
+              )}
               {hasMemo && (
                 <span aria-hidden="true" style={{ position: 'absolute', top: 1, right: 2, fontSize: 9, lineHeight: 1 }}>
                   ★
@@ -129,9 +158,8 @@ export function PeriodCalendar({
                   aria-hidden="true"
                   style={{
                     position: 'absolute',
-                    bottom: 2,
-                    left: '50%',
-                    transform: 'translateX(-50%)',
+                    top: 1,
+                    left: 2,
                     width: 4,
                     height: 4,
                     borderRadius: '50%',
@@ -159,9 +187,11 @@ export function PeriodCalendar({
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <span
             aria-hidden="true"
-            style={{ width: 12, height: 12, borderRadius: 3, background: 'var(--color-accent-soft)', border: '1.5px dotted var(--color-accent)', boxSizing: 'border-box', display: 'inline-block' }}
-          />
-          排卵予定日
+            style={{ width: 12, height: 12, borderRadius: 3, background: 'var(--color-accent-soft)', display: 'inline-block', position: 'relative' }}
+          >
+            <span style={{ position: 'absolute', inset: 2, borderRadius: '50%', border: '1.3px solid var(--color-accent)' }} />
+          </span>
+          妊娠しやすい期間
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <span aria-hidden="true" style={{ fontSize: 11 }}>★</span>
@@ -173,7 +203,7 @@ export function PeriodCalendar({
         </span>
       </div>
       <p className="notice" style={{ marginTop: 8, marginBottom: 0 }}>
-        予定日はこれまでの記録からの目安です。診断や断定ではありません。
+        予定日・期間はこれまでの記録からの目安です。診断や断定ではありません。
       </p>
     </div>
   );

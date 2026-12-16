@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { LineChart, type LineChartPoint } from '../components/LineChart';
 import { getLogsInRange, listMedications } from '../db/medications';
 import { getRecordsInRange } from '../db/records';
-import { FLOW_LABELS, SEVERITY_LABELS, type Severity } from '../db/types';
+import { FLOW_LABELS } from '../db/types';
 import { APP_NAME } from '../config/app';
 import { addDays, eachDateInRange, todayStr } from '../lib/date';
 import { generateReportPdf, type ReportOptions } from '../report/pdf';
@@ -181,18 +181,17 @@ export function Report() {
 
         {includeGraph && (
           <>
-            <LineChart data={chartData} ariaLabel={`症状の推移(その日の最大の重さ)、${startDate}から${endDate}`} />
+            <LineChart data={chartData} ariaLabel={`症状の推移(その日に選択した症状の数)、${startDate}から${endDate}`} />
             <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse', marginTop: 8 }}>
               <tbody>
-                {reportData.symptomRows.map((row) => (
-                  <tr key={row.key}>
-                    <td style={{ padding: '2px 0' }}>{row.label}</td>
-                    <td style={{ padding: '2px 0', textAlign: 'right' }}>
-                      平均 {row.average !== null ? row.average.toFixed(1) : '-'} / 最大{' '}
-                      {row.max !== null ? SEVERITY_LABELS[row.max] : '-'}
-                    </td>
-                  </tr>
-                ))}
+                {reportData.symptomRows
+                  .filter((row) => row.count > 0)
+                  .map((row) => (
+                    <tr key={row.key}>
+                      <td style={{ padding: '2px 0' }}>{row.label}</td>
+                      <td style={{ padding: '2px 0', textAlign: 'right' }}>{row.count}日</td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </>
@@ -208,7 +207,7 @@ export function Report() {
                 {reportData.periodRows.map((row) => (
                   <li key={row.date}>
                     {row.date}: {row.period === 'yes' ? 'あり' : '不正出血'}(出血量:{' '}
-                    {row.flow !== null ? FLOW_LABELS[row.flow as Severity] : '-'})
+                    {row.flow !== null ? FLOW_LABELS[row.flow] : '-'})
                   </li>
                 ))}
               </ul>

@@ -10,6 +10,8 @@ export function defaultSettings(): Settings {
     reminderTime: null,
     notifyFrequency: 'normal',
     lastBackupAt: null,
+    cycleLastPeriodStart: null,
+    cycleAverageDays: null,
   };
 }
 

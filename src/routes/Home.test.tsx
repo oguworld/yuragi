@@ -1,10 +1,12 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { db } from '../db/schema';
 import { addMedication } from '../db/medications';
 import { saveRecord } from '../db/records';
+import { patchSettings } from '../db/settings';
+import type { MaintenanceKey, SymptomKey } from '../db/types';
 import { markTutorialSeen } from '../lib/tutorialSeen';
 import { Home } from './Home';
 import { addDays, todayStr } from '../lib/date';
@@ -13,6 +15,7 @@ beforeEach(async () => {
   await db.dailyRecords.clear();
   await db.medications.clear();
   await db.medicationLogs.clear();
+  await db.settings.clear();
   // チュートリアルモーダルは別のdescribeブロックで個別にテストするため、
   // それ以外のテストでは「既読」にしておいて自動表示されないようにする
   markTutorialSeen();
@@ -60,7 +63,7 @@ describe('Home screen', () => {
     const today = todayStr();
     await saveRecord({
       date: today,
-      symptoms: { hotflash: 3 },
+      symptoms: ['hotflash'],
       hotflashCount: 0,
       headacheCount: 0,
       palpitationCount: 0,
@@ -78,7 +81,7 @@ describe('Home screen', () => {
     const day = Number(today.slice(8, 10));
     await user.click(await screen.findByRole('button', { name: new RegExp(`^${day}日:`) }));
 
-    expect(await screen.findByText('ホットフラッシュ: 重い')).toBeInTheDocument();
+    expect(await screen.findByText('症状: ホットフラッシュ')).toBeInTheDocument();
     expect(screen.getByText('メンテナンス: 美容院')).toBeInTheDocument();
     expect(screen.getByText('よく眠れた')).toBeInTheDocument();
   });
@@ -87,7 +90,7 @@ describe('Home screen', () => {
     const today = todayStr();
     await saveRecord({
       date: today,
-      symptoms: {},
+      symptoms: [],
       hotflashCount: 0,
       headacheCount: 0,
       palpitationCount: 0,
@@ -102,7 +105,51 @@ describe('Home screen', () => {
 
     renderHome();
     const day = Number(today.slice(8, 10));
-    expect(await screen.findByRole('button', { name: `${day}日: 月経の記録あり` })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: `${day}日: 月経の記録あり(生理1日目)` })).toBeInTheDocument();
+  });
+
+  it('numbers consecutive period days as 生理N日目', async () => {
+    const today = todayStr();
+    const base = {
+      symptoms: [] as SymptomKey[],
+      hotflashCount: 0,
+      headacheCount: 0,
+      palpitationCount: 0,
+      flow: 2 as const,
+      discharge: null,
+      maintenance: [] as MaintenanceKey[],
+      mood: null,
+      memo: '',
+      updatedAt: 0,
+    };
+    await saveRecord({ ...base, date: addDays(today, -1), period: 'yes' });
+    await saveRecord({ ...base, date: today, period: 'yes' });
+
+    renderHome();
+    const day = Number(today.slice(8, 10));
+    expect(await screen.findByRole('button', { name: `${day}日: 月経の記録あり(生理2日目)` })).toBeInTheDocument();
+  });
+
+  it('shows the fertile window computed from manually entered cycle settings when no history exists', async () => {
+    // 月またぎで判定が揺れないよう、月の半ばに固定する
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 5, 15));
+    try {
+      const today = todayStr();
+      // 前回の月経開始日を50日前、平均周期を28日とすると、次回開始予定は today+6
+      // 排卵予定日はそこから14日前、妊娠しやすい期間はその3日前〜2日後
+      await patchSettings({ cycleLastPeriodStart: addDays(today, -50), cycleAverageDays: 28 });
+
+      renderHome();
+      const nextStart = addDays(today, 6);
+      const ovulation = addDays(nextStart, -14);
+      const fertileDay = Number(addDays(ovulation, -3).slice(8, 10));
+      expect(
+        await screen.findByRole('button', { name: new RegExp(`^${fertileDay}日: .*妊娠しやすい期間`) }),
+      ).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows a link to settings when no medications are registered', async () => {
@@ -141,9 +188,9 @@ describe('Home screen', () => {
       memo: '',
       updatedAt: 0,
     };
-    await saveRecord({ ...base, date: addDays(today, -2), symptoms: { hotflash: 3 } });
-    await saveRecord({ ...base, date: addDays(today, -1), symptoms: { hotflash: 3 } });
-    await saveRecord({ ...base, date: today, symptoms: { hotflash: 3 } });
+    await saveRecord({ ...base, date: addDays(today, -2), symptoms: ['hotflash'] });
+    await saveRecord({ ...base, date: addDays(today, -1), symptoms: ['hotflash'] });
+    await saveRecord({ ...base, date: today, symptoms: ['hotflash'] });
 
     renderHome();
     expect(await screen.findByText(/医療機関への受診をご検討ください/)).toBeInTheDocument();

@@ -1,5 +1,3 @@
-export type Severity = 0 | 1 | 2 | 3;
-
 export type SymptomKey =
   | 'hotflash'
   | 'chills'
@@ -62,13 +60,6 @@ export const MAINTENANCE_LABELS: Record<MaintenanceKey, string> = {
   salon: '美容院',
 };
 
-export const SEVERITY_LABELS: Record<Severity, string> = {
-  0: 'なし',
-  1: '軽い',
-  2: '中くらい',
-  3: '重い',
-};
-
 export const FLOW_LABELS: Record<0 | 1 | 2 | 3, string> = {
   0: 'なし',
   1: '少ない',
@@ -78,7 +69,7 @@ export const FLOW_LABELS: Record<0 | 1 | 2 | 3, string> = {
 
 export interface DailyRecord {
   date: string; // 'YYYY-MM-DD'
-  symptoms: Partial<Record<SymptomKey, Severity>>;
+  symptoms: SymptomKey[]; // その日にあった症状(重さは問わず、選択のみ)
   hotflashCount: number;
   headacheCount?: number;
   palpitationCount?: number;
@@ -112,4 +103,7 @@ export interface Settings {
   reminderTime: string | null;
   notifyFrequency: 'low' | 'normal';
   lastBackupAt: number | null;
+  // 手動での周期入力(記録が3周期分たまるまでの予測フォールバックに使う)
+  cycleLastPeriodStart: string | null;
+  cycleAverageDays: number | null;
 }

@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import type { DailyRecord } from '../db/types';
 import { addDays } from '../lib/date';
-import { findCycleStarts, predictNextOvulation, predictNextPeriodStart } from './periodPrediction';
+import {
+  fertileWindowFrom,
+  findCycleStarts,
+  ovulationDateFrom,
+  periodDayNumbers,
+  predictNextOvulation,
+  predictNextPeriodStart,
+  projectPeriodStart,
+  resolveNextPeriodStart,
+} from './periodPrediction';
 
 function rec(date: string, patch: Partial<DailyRecord> = {}): DailyRecord {
   return {
     date,
-    symptoms: {},
+    symptoms: [],
     hotflashCount: 0,
     headacheCount: 0,
     palpitationCount: 0,
@@ -86,5 +95,74 @@ describe('predictNextOvulation', () => {
   it('returns null when the period itself cannot be predicted', () => {
     const records = [...periodDays('2026-10-01', 5), ...periodDays('2026-10-29', 5)];
     expect(predictNextOvulation(records)).toBeNull();
+  });
+});
+
+describe('ovulationDateFrom / fertileWindowFrom', () => {
+  it('computes the ovulation date and the fertile window around it', () => {
+    // 次回月経開始予定日が 2026-12-24 の場合:
+    // 排卵予定日 = 12/24 - 14日 = 12/10
+    // 妊娠しやすい期間 = 12/10 の3日前(12/7)〜2日後(12/12)
+    expect(ovulationDateFrom('2026-12-24')).toBe('2026-12-10');
+    expect(fertileWindowFrom('2026-12-24')).toEqual({ start: '2026-12-07', end: '2026-12-12' });
+  });
+
+  it('returns null when there is no predicted period start', () => {
+    expect(ovulationDateFrom(null)).toBeNull();
+    expect(fertileWindowFrom(null)).toBeNull();
+  });
+});
+
+describe('projectPeriodStart', () => {
+  it('advances by the cycle length until reaching today or later', () => {
+    expect(projectPeriodStart('2026-10-01', 28, '2026-12-01')).toBe('2026-12-24');
+  });
+
+  it('returns the start date itself if it is already today or later', () => {
+    expect(projectPeriodStart('2026-12-20', 28, '2026-12-15')).toBe('2026-12-20');
+  });
+});
+
+describe('resolveNextPeriodStart', () => {
+  it('prefers the history-based prediction when enough cycles are recorded', () => {
+    const records = [
+      ...periodDays('2026-10-01', 5),
+      ...periodDays('2026-10-29', 5),
+      ...periodDays('2026-11-26', 5),
+    ];
+    expect(resolveNextPeriodStart(records, '2020-01-01', 35, '2026-12-01')).toBe('2026-12-24');
+  });
+
+  it('falls back to the manually entered cycle when history is insufficient', () => {
+    expect(resolveNextPeriodStart([], '2026-10-01', 28, '2026-12-01')).toBe('2026-12-24');
+  });
+
+  it('returns null when neither history nor manual settings are available', () => {
+    expect(resolveNextPeriodStart([], null, null, '2026-12-01')).toBeNull();
+  });
+});
+
+describe('periodDayNumbers', () => {
+  it('numbers consecutive period days starting from 1', () => {
+    const records = periodDays('2026-12-01', 4);
+    expect(periodDayNumbers(records)).toEqual(
+      new Map([
+        ['2026-12-01', 1],
+        ['2026-12-02', 2],
+        ['2026-12-03', 3],
+        ['2026-12-04', 4],
+      ]),
+    );
+  });
+
+  it('resets the count after a gap and ignores non-period days', () => {
+    const records = [...periodDays('2026-12-01', 2), rec('2026-12-03', { period: 'no' }), ...periodDays('2026-12-29', 3)];
+    const result = periodDayNumbers(records);
+    expect(result.get('2026-12-01')).toBe(1);
+    expect(result.get('2026-12-02')).toBe(2);
+    expect(result.has('2026-12-03')).toBe(false);
+    expect(result.get('2026-12-29')).toBe(1);
+    expect(result.get('2026-12-30')).toBe(2);
+    expect(result.get('2026-12-31')).toBe(3);
   });
 });

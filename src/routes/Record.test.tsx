@@ -24,13 +24,13 @@ function renderRecord(initialPath = '/record') {
 }
 
 describe('Record screen', () => {
-  it('saves selected severities, period/flow, mood and memo', async () => {
+  it('saves selected symptoms, period/flow, discharge, mood, maintenance and memo', async () => {
     const user = userEvent.setup();
     renderRecord();
 
-    await screen.findByText('症状');
-
-    await user.click(screen.getAllByRole('button', { name: '重い' })[0]);
+    const symptomGroup = within(await screen.findByRole('group', { name: '症状' }));
+    await user.click(symptomGroup.getByRole('button', { name: 'ホットフラッシュ' }));
+    await user.click(symptomGroup.getByRole('button', { name: '寒気' }));
 
     await user.click(screen.getByRole('button', { name: 'あり' }));
     const flowGroup = within(screen.getByRole('group', { name: '出血量' }));
@@ -52,7 +52,7 @@ describe('Record screen', () => {
 
     await waitFor(async () => {
       const rec = await getRecord(todayStr());
-      expect(rec.symptoms.hotflash).toBe(3);
+      expect(rec.symptoms).toEqual(['hotflash', 'chills']);
       expect(rec.period).toBe('yes');
       expect(rec.flow).toBe(3);
       expect(rec.discharge).toBe(2);
@@ -65,10 +65,9 @@ describe('Record screen', () => {
   it('records 寒気 as a symptom and おりもの independently of 月経', async () => {
     const user = userEvent.setup();
     renderRecord();
-    await screen.findByText('症状');
 
-    const chillsGroup = within(screen.getByRole('group', { name: '寒気' }));
-    await user.click(chillsGroup.getByRole('button', { name: '中くらい' }));
+    const symptomGroup = within(await screen.findByRole('group', { name: '症状' }));
+    await user.click(symptomGroup.getByRole('button', { name: '寒気' }));
 
     const dischargeGroup = within(screen.getByRole('group', { name: 'おりもの' }));
     await user.click(dischargeGroup.getByRole('button', { name: 'なし' }));
@@ -77,18 +76,18 @@ describe('Record screen', () => {
 
     await waitFor(async () => {
       const rec = await getRecord(todayStr());
-      expect(rec.symptoms.chills).toBe(2);
+      expect(rec.symptoms).toEqual(['chills']);
       expect(rec.discharge).toBe(0);
       expect(rec.period).toBeNull();
     });
   });
 
-  it('toggling the same severity twice clears it', async () => {
+  it('toggling a symptom twice clears it', async () => {
     const user = userEvent.setup();
     renderRecord();
-    await screen.findByText('症状');
 
-    const button = screen.getAllByRole('button', { name: '軽い' })[0];
+    const symptomGroup = within(await screen.findByRole('group', { name: '症状' }));
+    const button = symptomGroup.getByRole('button', { name: 'ホットフラッシュ' });
     await user.click(button);
     expect(button).toHaveAttribute('aria-pressed', 'true');
     await user.click(button);
@@ -103,9 +102,9 @@ describe('Record screen', () => {
   it('navigates back to home after saving, without the unsaved-changes dialog blocking it', async () => {
     const user = userEvent.setup();
     renderRecord();
-    await screen.findByText('症状');
 
-    await user.click(screen.getAllByRole('button', { name: '軽い' })[0]); // フォームをdirtyにする
+    const symptomGroup = within(await screen.findByRole('group', { name: '症状' }));
+    await user.click(symptomGroup.getByRole('button', { name: 'ホットフラッシュ' })); // フォームをdirtyにする
     await user.click(screen.getByRole('button', { name: '保存する' }));
 
     expect(await screen.findByText('home-stub')).toBeInTheDocument();

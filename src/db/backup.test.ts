@@ -15,7 +15,7 @@ beforeEach(async () => {
 async function seedData() {
   await saveRecord({
     date: '2026-12-01',
-    symptoms: { hotflash: 2 },
+    symptoms: ['hotflash'],
     hotflashCount: 3,
     headacheCount: 0,
     palpitationCount: 0,

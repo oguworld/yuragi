@@ -1,5 +1,5 @@
 import type { jsPDF } from 'jspdf';
-import { FLOW_LABELS, SEVERITY_LABELS, type Severity } from '../db/types';
+import { FLOW_LABELS } from '../db/types';
 import type { ReportData, TrendPoint } from './reportData';
 
 export interface ReportOptions {
@@ -49,11 +49,12 @@ function drawTrendBars(doc: jsPDF, x: number, y: number, width: number, height: 
   }
   const gap = 0.6;
   const barWidth = Math.max(0.4, width / points.length - gap);
+  const maxValue = Math.max(1, ...points.map((p) => p.value ?? 0));
   doc.setDrawColor(212, 198, 188);
   doc.line(x, y + height, x + width, y + height);
   points.forEach((p, i) => {
-    if (p.value === null) return;
-    const barHeight = Math.max(0.5, (p.value / 3) * height);
+    if (p.value === null || p.value === 0) return;
+    const barHeight = Math.max(0.5, (p.value / maxValue) * height);
     const bx = x + i * (barWidth + gap);
     doc.setFillColor(162, 75, 88);
     doc.rect(bx, y + height - barHeight, barWidth, barHeight, 'F');
@@ -86,21 +87,25 @@ export async function generateReportPdf(
   if (options.includeGraph) {
     doc.setFont('NotoSansJP', 'bold');
     doc.setFontSize(12);
-    doc.text('症状の推移(その日の最大の重さ)', MARGIN_X, y);
+    doc.text('症状の推移(その日に選択した症状の数)', MARGIN_X, y);
     y += 5;
     y = drawTrendBars(doc, MARGIN_X, y, CONTENT_WIDTH, 18, data.trendPoints);
 
     doc.setFont('NotoSansJP', 'bold');
     doc.setFontSize(11);
-    doc.text('症状ごとの平均・最大', MARGIN_X, y);
+    doc.text('症状ごとの記録日数', MARGIN_X, y);
     y += 5;
     doc.setFont('NotoSansJP', 'normal');
     doc.setFontSize(9);
-    for (const row of data.symptomRows) {
-      const avgText = row.average !== null ? row.average.toFixed(1) : '-';
-      const maxText = row.max !== null ? SEVERITY_LABELS[row.max] : '-';
-      doc.text(`${row.label}: 平均 ${avgText} / 最大 ${maxText}`, MARGIN_X, y);
+    const recordedSymptoms = data.symptomRows.filter((row) => row.count > 0);
+    if (recordedSymptoms.length === 0) {
+      doc.text('期間内に選択された症状はありません', MARGIN_X, y);
       y += 4.5;
+    } else {
+      for (const row of recordedSymptoms) {
+        doc.text(`${row.label}: ${row.count}日`, MARGIN_X, y);
+        y += 4.5;
+      }
     }
     y += 3;
   }
@@ -117,7 +122,7 @@ export async function generateReportPdf(
       y += 4.5;
     } else {
       for (const row of data.periodRows) {
-        const flowText = row.flow !== null ? FLOW_LABELS[row.flow as Severity] : '-';
+        const flowText = row.flow !== null ? FLOW_LABELS[row.flow] : '-';
         const periodText = row.period === 'yes' ? 'あり' : '不正出血';
         doc.text(`${row.date}: ${periodText}(出血量: ${flowText})`, MARGIN_X, y);
         y += 4.5;

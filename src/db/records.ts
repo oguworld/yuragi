@@ -4,7 +4,7 @@ import type { DailyRecord } from './types';
 export function emptyRecord(date: string): DailyRecord {
   return {
     date,
-    symptoms: {},
+    symptoms: [],
     hotflashCount: 0,
     headacheCount: 0,
     palpitationCount: 0,

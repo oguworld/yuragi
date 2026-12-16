@@ -11,13 +11,13 @@ describe('records', () => {
     const rec = await getRecord('2026-12-13');
     expect(rec.date).toBe('2026-12-13');
     expect(rec.hotflashCount).toBe(0);
-    expect(rec.symptoms).toEqual({});
+    expect(rec.symptoms).toEqual([]);
   });
 
   it('saves and retrieves a record (overwrite on same date)', async () => {
     await saveRecord({
       date: '2026-12-13',
-      symptoms: { hotflash: 2 },
+      symptoms: ['hotflash'],
       hotflashCount: 1,
       headacheCount: 0,
       palpitationCount: 0,
@@ -30,13 +30,13 @@ describe('records', () => {
       updatedAt: 0,
     });
     const rec = await getRecord('2026-12-13');
-    expect(rec.symptoms.hotflash).toBe(2);
+    expect(rec.symptoms).toEqual(['hotflash']);
     expect(rec.memo).toBe('テスト');
 
     await patchRecord('2026-12-13', { memo: '更新後' });
     const updated = await getRecord('2026-12-13');
     expect(updated.memo).toBe('更新後');
-    expect(updated.symptoms.hotflash).toBe(2); // 部分更新で他フィールドは保持される
+    expect(updated.symptoms).toEqual(['hotflash']); // 部分更新で他フィールドは保持される
   });
 
   it('increments and never goes below zero', async () => {
@@ -67,7 +67,7 @@ describe('records', () => {
 function emptyLike(date: string) {
   return {
     date,
-    symptoms: {},
+    symptoms: [],
     hotflashCount: 0,
     headacheCount: 0,
     palpitationCount: 0,

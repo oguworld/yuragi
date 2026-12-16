@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useBlocker, useNavigate, useSearchParams } from 'react-router-dom';
 import { MoodStamps } from '../components/MoodStamps';
-import { SeverityPicker } from '../components/SeverityPicker';
 import { getRecord, patchRecord } from '../db/records';
-import type { DailyRecord, MaintenanceKey, Severity, SymptomKey } from '../db/types';
+import type { DailyRecord, MaintenanceKey, SymptomKey } from '../db/types';
 import { MAINTENANCE_KEYS, MAINTENANCE_LABELS, SYMPTOM_KEYS, SYMPTOM_LABELS } from '../db/types';
 import { formatDateJa, todayStr } from '../lib/date';
 
@@ -77,12 +76,12 @@ export function Record() {
     dirtyRef.current = true;
   }
 
-  function updateSymptom(key: SymptomKey, value: Severity | undefined) {
+  function toggleSymptom(key: SymptomKey) {
     setForm((prev) => {
       if (!prev) return prev;
-      const symptoms = { ...prev.symptoms };
-      if (value === undefined) delete symptoms[key];
-      else symptoms[key] = value;
+      const symptoms = prev.symptoms.includes(key)
+        ? prev.symptoms.filter((k) => k !== key)
+        : [...prev.symptoms, key];
       return { ...prev, symptoms };
     });
     dirtyRef.current = true;
@@ -112,14 +111,20 @@ export function Record() {
 
       <section className="card">
         <h2 style={{ marginTop: 0, fontSize: 14 }}>症状</h2>
-        {SYMPTOM_KEYS.map((key) => (
-          <SeverityPicker
-            key={key}
-            label={SYMPTOM_LABELS[key]}
-            value={form.symptoms[key]}
-            onChange={(v) => updateSymptom(key, v)}
-          />
-        ))}
+        <p className="notice" style={{ marginTop: 0 }}>あてはまるものをタップしてください(複数選択可)</p>
+        <div role="group" aria-label="症状" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {SYMPTOM_KEYS.map((key) => (
+            <button
+              key={key}
+              type="button"
+              className="chip"
+              aria-pressed={form.symptoms.includes(key)}
+              onClick={() => toggleSymptom(key)}
+            >
+              {SYMPTOM_LABELS[key]}
+            </button>
+          ))}
+        </div>
       </section>
 
       <section className="card">
