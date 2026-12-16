@@ -1,3 +1,5 @@
+import type { SymptomKey } from '../db/types';
+import { SYMPTOM_ABBR, SYMPTOM_LABELS } from '../db/types';
 import { addMonths, fromDateStr, toDateStr } from '../lib/date';
 
 const WEEKDAY_HEADERS = ['月', '火', '水', '木', '金', '土', '日'];
@@ -10,7 +12,8 @@ interface PeriodCalendarProps {
   predictedPeriodDate: string | null; // 次回の月経開始予定日(目安、1日のみ)
   fertileWindow: { start: string; end: string } | null; // 妊娠しやすい期間(目安、排卵予定日を含む帯)
   memoDates: Set<string>; // 備考が書かれている日
-  detailDates: Set<string>; // 症状・メンテナンスの記録がある日
+  symptomsByDate: Map<string, SymptomKey[]>; // その日に選択された症状(一文字の略号で表示)
+  maintenanceDates: Set<string>; // メンテナンスの記録がある日
   onSelectDate: (date: string) => void;
   onChangeMonth: (month: string) => void;
 }
@@ -27,7 +30,8 @@ export function PeriodCalendar({
   predictedPeriodDate,
   fertileWindow,
   memoDates,
-  detailDates,
+  symptomsByDate,
+  maintenanceDates,
   onSelectDate,
   onChangeMonth,
 }: PeriodCalendarProps) {
@@ -69,7 +73,7 @@ export function PeriodCalendar({
         </button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, marginBottom: 4 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 5, marginBottom: 4 }}>
         {WEEKDAY_HEADERS.map((w) => (
           <div key={w} style={{ textAlign: 'center', fontSize: 11, color: 'var(--color-sub)' }}>
             {w}
@@ -77,7 +81,7 @@ export function PeriodCalendar({
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 5 }}>
         {cells.map((date, i) => {
           if (!date) return <div key={`blank-${i}`} />;
           const isToday = date === today;
@@ -85,7 +89,8 @@ export function PeriodCalendar({
           const isPredictedPeriod = !isPeriod && date === predictedPeriodDate;
           const isFertile = !isPeriod && !isPredictedPeriod && isInRange(date, fertileWindow);
           const hasMemo = memoDates.has(date);
-          const hasDetail = detailDates.has(date);
+          const symptoms = symptomsByDate.get(date) ?? [];
+          const hasMaintenance = maintenanceDates.has(date);
           const dayNumber = periodDayNumbers.get(date);
           const day = fromDateStr(date).getDate();
 
@@ -94,7 +99,8 @@ export function PeriodCalendar({
           if (isPredictedPeriod) labelParts.push('次回の月経開始予定日(目安)');
           if (isFertile) labelParts.push('妊娠しやすい期間(目安)');
           if (hasMemo) labelParts.push('備考あり');
-          if (hasDetail) labelParts.push('症状・メンテナンスの記録あり');
+          if (symptoms.length > 0) labelParts.push(`症状: ${symptoms.map((k) => SYMPTOM_LABELS[k]).join('、')}`);
+          if (hasMaintenance) labelParts.push('メンテナンスの記録あり');
           if (labelParts.length === 0) labelParts.push('記録なし');
 
           return (
@@ -104,9 +110,11 @@ export function PeriodCalendar({
               onClick={() => onSelectDate(date)}
               aria-label={`${day}日: ${labelParts.join('、')}`}
               style={{
-                position: 'relative',
+                display: 'flex',
+                flexDirection: 'column',
                 aspectRatio: '1 / 1',
-                minHeight: 36,
+                minHeight: 50,
+                padding: '3px 2px',
                 borderRadius: 8,
                 border: isToday
                   ? '2px solid var(--color-accent)'
@@ -123,50 +131,63 @@ export function PeriodCalendar({
                 cursor: 'pointer',
               }}
             >
-              {day}
-              {isFertile && (
-                <span
-                  aria-hidden="true"
-                  style={{
-                    position: 'absolute',
-                    bottom: 2,
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    width: 8,
-                    height: 8,
-                    borderRadius: '50%',
-                    border: '1.3px solid var(--color-accent)',
-                    boxSizing: 'border-box',
-                  }}
-                />
-              )}
-              {isPeriod && dayNumber !== undefined && (
-                <span
-                  aria-hidden="true"
-                  style={{ position: 'absolute', bottom: 1, left: '50%', transform: 'translateX(-50%)', fontSize: 8, lineHeight: 1 }}
-                >
-                  {dayNumber}日目
+              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                  {day}
+                  {hasMaintenance && (
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        width: 4,
+                        height: 4,
+                        borderRadius: '50%',
+                        background: isPeriod ? '#ffffff' : 'var(--color-accent)',
+                        flexShrink: 0,
+                      }}
+                    />
+                  )}
                 </span>
-              )}
-              {hasMemo && (
-                <span aria-hidden="true" style={{ position: 'absolute', top: 1, right: 2, fontSize: 9, lineHeight: 1 }}>
-                  ★
-                </span>
-              )}
-              {hasDetail && (
-                <span
-                  aria-hidden="true"
-                  style={{
-                    position: 'absolute',
-                    top: 1,
-                    left: 2,
-                    width: 4,
-                    height: 4,
-                    borderRadius: '50%',
-                    background: isPeriod ? '#ffffff' : 'var(--color-accent)',
-                  }}
-                />
-              )}
+                {hasMemo && (
+                  <span aria-hidden="true" style={{ fontSize: 9, lineHeight: 1 }}>
+                    ★
+                  </span>
+                )}
+              </span>
+
+              <span
+                aria-hidden="true"
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexWrap: 'wrap',
+                  gap: 1,
+                  fontSize: 9,
+                  lineHeight: 1.1,
+                  overflow: 'hidden',
+                }}
+              >
+                {symptoms.map((key) => (
+                  <span key={key}>{SYMPTOM_ABBR[key]}</span>
+                ))}
+              </span>
+
+              <span aria-hidden="true" style={{ fontSize: 8, lineHeight: 1, minHeight: 9, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {isPeriod && dayNumber !== undefined ? (
+                  `${dayNumber}日目`
+                ) : isFertile ? (
+                  <span
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: '50%',
+                      border: '1.3px solid var(--color-accent)',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                ) : null}
+              </span>
             </button>
           );
         })}
@@ -199,10 +220,13 @@ export function PeriodCalendar({
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <span aria-hidden="true" style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--color-accent)', display: 'inline-block' }} />
-          症状・メンテナンスの記録
+          メンテナンスの記録
         </span>
       </div>
-      <p className="notice" style={{ marginTop: 8, marginBottom: 0 }}>
+      <p className="notice" style={{ marginTop: 4, marginBottom: 0 }}>
+        マス目の文字は選んだ症状の一文字目です(例: ホ=ホットフラッシュ、腰=腰痛)。日付をタップすると詳しい内容を確認できます。
+      </p>
+      <p className="notice" style={{ marginTop: 4, marginBottom: 0 }}>
         予定日・期間はこれまでの記録からの目安です。診断や断定ではありません。
       </p>
     </div>

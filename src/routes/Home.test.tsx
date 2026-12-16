@@ -86,6 +86,32 @@ describe('Home screen', () => {
     expect(screen.getByText('よく眠れた')).toBeInTheDocument();
   });
 
+  it('shows a one-character symptom abbreviation on the calendar cell', async () => {
+    const today = todayStr();
+    await saveRecord({
+      date: today,
+      symptoms: ['hotflash', 'lowerBackPain'],
+      hotflashCount: 0,
+      headacheCount: 0,
+      palpitationCount: 0,
+      period: null,
+      flow: null,
+      discharge: null,
+      maintenance: [],
+      mood: null,
+      memo: '',
+      updatedAt: 0,
+    });
+
+    renderHome();
+    const day = Number(today.slice(8, 10));
+    const cell = await screen.findByRole('button', {
+      name: new RegExp(`^${day}日: .*症状: ホットフラッシュ、腰痛`),
+    });
+    expect(cell).toHaveTextContent('ホ');
+    expect(cell).toHaveTextContent('腰');
+  });
+
   it('marks days with a recorded period on the calendar', async () => {
     const today = todayStr();
     await saveRecord({

@@ -48,6 +48,24 @@ export const SYMPTOM_LABELS: Record<SymptomKey, string> = {
   breastTendernessLeft: '胸の圧痛(左)',
 };
 
+/** カレンダーのマス目に表示する一文字の略号(胸の圧痛 右/左は頭文字が重複するため右/左の字で区別) */
+export const SYMPTOM_ABBR: Record<SymptomKey, string> = {
+  hotflash: 'ホ',
+  chills: '寒',
+  lowMood: '気',
+  palpitation: '動',
+  headache: '頭',
+  jointPain: '関',
+  lowerBackPain: '腰',
+  ovulationPain: '排',
+  nausea: '吐',
+  fatigue: '疲',
+  malaise: '倦',
+  irritability: 'イ',
+  breastTendernessRight: '右',
+  breastTendernessLeft: '左',
+};
+
 export type MaintenanceKey = 'esthetic' | 'nail' | 'clinic' | 'bodywork' | 'salon';
 
 export const MAINTENANCE_KEYS: MaintenanceKey[] = ['esthetic', 'nail', 'clinic', 'bodywork', 'salon'];

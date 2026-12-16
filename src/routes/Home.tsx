@@ -9,6 +9,7 @@ import { hasSeenTutorial, markTutorialSeen } from '../lib/tutorialSeen';
 import { getLogsForDate, listMedications, setTaken } from '../db/medications';
 import { getRecordsInRange } from '../db/records';
 import { getSettings } from '../db/settings';
+import type { SymptomKey } from '../db/types';
 import { SYMPTOM_KEYS } from '../db/types';
 import { hasConsecutiveHeavyFlow, hasConsecutiveSymptom } from '../report/aggregate';
 import { fertileWindowFrom, periodDayNumbers, resolveNextPeriodStart } from '../report/periodPrediction';
@@ -80,10 +81,11 @@ export function Home() {
     (monthRecords ?? []).filter((r) => r.period === 'yes' || r.period === 'spotting').map((r) => r.date),
   );
   const memoDates = new Set((monthRecords ?? []).filter((r) => r.memo.length > 0).map((r) => r.date));
-  const detailDates = new Set(
-    (monthRecords ?? [])
-      .filter((r) => r.symptoms.length > 0 || r.maintenance.length > 0)
-      .map((r) => r.date),
+  const symptomsByDate = new Map<string, SymptomKey[]>(
+    (monthRecords ?? []).filter((r) => r.symptoms.length > 0).map((r) => [r.date, r.symptoms]),
+  );
+  const maintenanceDates = new Set(
+    (monthRecords ?? []).filter((r) => r.maintenance.length > 0).map((r) => r.date),
   );
   const predictedPeriodDate = periodHistoryRecords
     ? resolveNextPeriodStart(
@@ -176,7 +178,8 @@ export function Home() {
           predictedPeriodDate={predictedPeriodDate}
           fertileWindow={fertileWindow}
           memoDates={memoDates}
-          detailDates={detailDates}
+          symptomsByDate={symptomsByDate}
+          maintenanceDates={maintenanceDates}
           onSelectDate={(date) => setSummaryDate(date)}
           onChangeMonth={setCalendarMonth}
         />
