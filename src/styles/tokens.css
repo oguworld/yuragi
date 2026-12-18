@@ -1,13 +1,13 @@
 :root {
-  --color-accent: #a24b58;
-  --color-accent-tint: #e5bfc3;
-  --color-accent-soft: #f6e3e3;
-  --color-accent-strong-cal: #ac5762;
+  --color-accent: #883743;
+  --color-accent-tint: #e0a6ac;
+  --color-accent-soft: #f4d5d5;
+  --color-accent-strong-cal: #95404b;
   --color-bg: #faf5f0;
   --color-surface: #ffffff;
-  --color-line: #d4c6bc;
+  --color-line: #c0ac9d;
   --color-ink: #1f1f1f;
-  --color-sub: #5e534d;
+  --color-sub: #493f39;
   --color-danger: #9b2c2c;
 
   --radius-card: 12px;

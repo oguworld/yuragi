@@ -73,15 +73,15 @@ export function PeriodCalendar({
         </button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 5, marginBottom: 4 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6, marginBottom: 4 }}>
         {WEEKDAY_HEADERS.map((w) => (
-          <div key={w} style={{ textAlign: 'center', fontSize: 11, color: 'var(--color-sub)' }}>
+          <div key={w} style={{ textAlign: 'center', fontSize: 12, color: 'var(--color-sub)' }}>
             {w}
           </div>
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 5 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
         {cells.map((date, i) => {
           if (!date) return <div key={`blank-${i}`} />;
           const isToday = date === today;
@@ -113,8 +113,8 @@ export function PeriodCalendar({
                 display: 'flex',
                 flexDirection: 'column',
                 aspectRatio: '1 / 1',
-                minHeight: 50,
-                padding: '3px 2px',
+                minHeight: 64,
+                padding: '4px 2px',
                 borderRadius: 8,
                 border: isToday
                   ? '2px solid var(--color-accent)'
@@ -127,7 +127,7 @@ export function PeriodCalendar({
                     ? 'var(--color-accent-soft)'
                     : 'var(--color-surface)',
                 color: isPeriod ? '#ffffff' : 'var(--color-ink)',
-                fontSize: 13,
+                fontSize: 15,
                 cursor: 'pointer',
               }}
             >
@@ -138,8 +138,8 @@ export function PeriodCalendar({
                     <span
                       aria-hidden="true"
                       style={{
-                        width: 4,
-                        height: 4,
+                        width: 5,
+                        height: 5,
                         borderRadius: '50%',
                         background: isPeriod ? '#ffffff' : 'var(--color-accent)',
                         flexShrink: 0,
@@ -148,7 +148,7 @@ export function PeriodCalendar({
                   )}
                 </span>
                 {hasMemo && (
-                  <span aria-hidden="true" style={{ fontSize: 9, lineHeight: 1 }}>
+                  <span aria-hidden="true" style={{ fontSize: 11, lineHeight: 1 }}>
                     ★
                   </span>
                 )}
@@ -163,7 +163,8 @@ export function PeriodCalendar({
                   justifyContent: 'center',
                   flexWrap: 'wrap',
                   gap: 1,
-                  fontSize: 9,
+                  fontSize: 11,
+                  fontWeight: 700,
                   lineHeight: 1.1,
                   overflow: 'hidden',
                 }}
@@ -173,16 +174,16 @@ export function PeriodCalendar({
                 ))}
               </span>
 
-              <span aria-hidden="true" style={{ fontSize: 8, lineHeight: 1, minHeight: 9, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span aria-hidden="true" style={{ fontSize: 10, lineHeight: 1, minHeight: 11, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 {isPeriod && dayNumber !== undefined ? (
                   `${dayNumber}日目`
                 ) : isFertile ? (
                   <span
                     style={{
-                      width: 7,
-                      height: 7,
+                      width: 9,
+                      height: 9,
                       borderRadius: '50%',
-                      border: '1.3px solid var(--color-accent)',
+                      border: '1.5px solid var(--color-accent)',
                       boxSizing: 'border-box',
                     }}
                   />
@@ -219,7 +220,7 @@ export function PeriodCalendar({
           備考あり
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span aria-hidden="true" style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--color-accent)', display: 'inline-block' }} />
+          <span aria-hidden="true" style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--color-accent)', display: 'inline-block' }} />
           メンテナンスの記録
         </span>
       </div>
