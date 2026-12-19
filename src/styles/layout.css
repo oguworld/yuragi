@@ -34,6 +34,16 @@
   padding: calc(64px + env(safe-area-inset-top, 0px)) 16px calc(90px + env(safe-area-inset-bottom, 0px));
 }
 
+/* ホーム画面専用: カレンダーを画面いっぱいの1ページに収め、ページ自体はスクロールさせない
+   (paddingはそのまま=ヘッダー/タブバー分を確保した上で、残り全体の高さをちょうど
+   100dvhになるよう割り当てる。中身はHome.tsx側でflex columnにして各要素に配分する) */
+.app-main--full {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .bottom-tab-bar {
   position: fixed;
   left: 50%;

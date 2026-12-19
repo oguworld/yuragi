@@ -1,12 +1,13 @@
 import type { SymptomKey } from '../db/types';
 import { SYMPTOM_ABBR, SYMPTOM_LABELS } from '../db/types';
-import { addMonths, fromDateStr, toDateStr } from '../lib/date';
+import { addMonths, fromDateStr, startOfMonth, toDateStr } from '../lib/date';
 
 const WEEKDAY_HEADERS = ['月', '火', '水', '木', '金', '土', '日'];
 
 interface PeriodCalendarProps {
   month: string; // 'YYYY-MM-01'
   today: string;
+  selectedDate: string; // 下の詳細パネルに表示中の日
   periodDates: Set<string>; // 月経の記録がある日(実績)
   periodDayNumbers: Map<string, number>; // 実績月経日の「生理N日目」(1始まり)
   predictedPeriodDate: string | null; // 次回の月経開始予定日(目安、1日のみ)
@@ -25,6 +26,7 @@ function isInRange(date: string, range: { start: string; end: string } | null): 
 export function PeriodCalendar({
   month,
   today,
+  selectedDate,
   periodDates,
   periodDayNumbers,
   predictedPeriodDate,
@@ -46,10 +48,12 @@ export function PeriodCalendar({
     ...Array.from({ length: leadingBlanks }, () => null),
     ...Array.from({ length: daysInMonth }, (_, i) => toDateStr(new Date(year, monthIndex, i + 1))),
   ];
+  const rowCount = Math.ceil(cells.length / 7);
+  const isCurrentMonth = month === startOfMonth(today);
 
   return (
-    <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, marginBottom: 6 }}>
         <button
           type="button"
           aria-label="前の月"
@@ -60,7 +64,19 @@ export function PeriodCalendar({
             <use href="/icons.svg#icon-chevron-left" />
           </svg>
         </button>
-        <strong>{year}年{monthIndex + 1}月</strong>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <strong>{year}年{monthIndex + 1}月</strong>
+          {!isCurrentMonth && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ minHeight: 28, padding: '0 10px', fontSize: 12 }}
+              onClick={() => onChangeMonth(startOfMonth(today))}
+            >
+              今日
+            </button>
+          )}
+        </div>
         <button
           type="button"
           aria-label="次の月"
@@ -73,7 +89,7 @@ export function PeriodCalendar({
         </button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, marginBottom: 4 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, marginBottom: 4, flexShrink: 0 }}>
         {WEEKDAY_HEADERS.map((w) => (
           <div key={w} style={{ textAlign: 'center', fontSize: 12, color: 'var(--color-sub)' }}>
             {w}
@@ -81,10 +97,20 @@ export function PeriodCalendar({
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6 }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+          gridTemplateRows: `repeat(${rowCount}, minmax(0, 1fr))`,
+          gap: 4,
+          flex: 1,
+          minHeight: 0,
+        }}
+      >
         {cells.map((date, i) => {
           if (!date) return <div key={`blank-${i}`} />;
           const isToday = date === today;
+          const isSelected = date === selectedDate;
           const isPeriod = periodDates.has(date);
           const isPredictedPeriod = !isPeriod && date === predictedPeriodDate;
           const isFertile = !isPeriod && !isPredictedPeriod && isInRange(date, fertileWindow);
@@ -109,17 +135,19 @@ export function PeriodCalendar({
               type="button"
               onClick={() => onSelectDate(date)}
               aria-label={`${day}日: ${labelParts.join('、')}`}
+              aria-pressed={isSelected}
               style={{
                 display: 'flex',
                 flexDirection: 'column',
-                aspectRatio: '1 / 1',
                 minWidth: 0,
+                minHeight: 0,
                 padding: '4px 2px',
                 borderRadius: 8,
+                boxShadow: isSelected ? 'inset 0 0 0 2px var(--color-accent)' : 'none',
                 border: isToday
-                  ? '2px solid var(--color-accent)'
+                  ? '1.5px solid var(--color-accent)'
                   : isPredictedPeriod
-                    ? '2px dashed var(--color-accent)'
+                    ? '1.5px dashed var(--color-accent)'
                     : '1px solid var(--color-line)',
                 background: isPeriod
                   ? 'var(--color-accent-strong-cal)'
@@ -193,43 +221,6 @@ export function PeriodCalendar({
           );
         })}
       </div>
-
-      <div style={{ display: 'flex', gap: 10, marginTop: 10, flexWrap: 'wrap', fontSize: 11, color: 'var(--color-sub)' }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: 'var(--color-accent-strong-cal)', display: 'inline-block' }} />
-          月経の記録
-        </span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span
-            aria-hidden="true"
-            style={{ width: 12, height: 12, borderRadius: 3, background: 'var(--color-accent-soft)', border: '1.5px dashed var(--color-accent)', boxSizing: 'border-box', display: 'inline-block' }}
-          />
-          月経予定日
-        </span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span
-            aria-hidden="true"
-            style={{ width: 12, height: 12, borderRadius: 3, background: 'var(--color-accent-soft)', display: 'inline-block', position: 'relative' }}
-          >
-            <span style={{ position: 'absolute', inset: 2, borderRadius: '50%', border: '1.3px solid var(--color-accent)' }} />
-          </span>
-          妊娠しやすい期間
-        </span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span aria-hidden="true" style={{ fontSize: 11 }}>★</span>
-          備考あり
-        </span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span aria-hidden="true" style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--color-accent)', display: 'inline-block' }} />
-          メンテナンスの記録
-        </span>
-      </div>
-      <p className="notice" style={{ marginTop: 4, marginBottom: 0 }}>
-        マス目の文字は選んだ症状の一文字目です(例: ホ=ホットフラッシュ、腰=腰痛)。日付をタップすると詳しい内容を確認できます。
-      </p>
-      <p className="notice" style={{ marginTop: 4, marginBottom: 0 }}>
-        予定日・期間はこれまでの記録からの目安です。診断や断定ではありません。
-      </p>
     </div>
   );
 }

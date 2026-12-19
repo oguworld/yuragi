@@ -3,12 +3,15 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { db } from '../db/schema';
+import { addMedication } from '../db/medications';
 import { getRecord } from '../db/records';
 import { Record } from './Record';
 import { todayStr } from '../lib/date';
 
 beforeEach(async () => {
   await db.dailyRecords.clear();
+  await db.medications.clear();
+  await db.medicationLogs.clear();
 });
 
 function renderRecord(initialPath = '/record') {
@@ -109,5 +112,21 @@ describe('Record screen', () => {
 
     expect(await screen.findByText('home-stub')).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('shows a link to settings when no medications are registered', async () => {
+    renderRecord();
+    expect(await screen.findByText('設定で追加')).toBeInTheDocument();
+  });
+
+  it('lists registered medications and toggles taken state', async () => {
+    await addMedication({ name: 'ホルモン補充療法', times: ['08:00'] });
+    const user = userEvent.setup();
+    renderRecord();
+
+    const checkbox = await screen.findByRole('checkbox', { name: /ホルモン補充療法/ });
+    expect(checkbox).not.toBeChecked();
+    await user.click(checkbox);
+    await waitFor(() => expect(checkbox).toBeChecked());
   });
 });

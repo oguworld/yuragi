@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { db } from '../db/schema';
-import { addMedication } from '../db/medications';
 import { saveRecord } from '../db/records';
 import { patchSettings } from '../db/settings';
 import type { MaintenanceKey, SymptomKey } from '../db/types';
@@ -34,32 +33,24 @@ function renderHome() {
 }
 
 describe('Home screen', () => {
-  it('shows a read-only day summary when a calendar cell is tapped, with no record', async () => {
-    const user = userEvent.setup();
+  it('shows today in the detail panel by default, with no record', async () => {
     renderHome();
-
-    const today = todayStr();
-    const day = Number(today.slice(8, 10));
-    await user.click(await screen.findByRole('button', { name: new RegExp(`^${day}日:`) }));
-
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText('まだ記録がありません。')).toBeInTheDocument();
+    expect(await screen.findByText('まだ記録がありません。')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '記録する' })).toBeInTheDocument();
   });
 
-  it('navigates to the record screen when 編集する is pressed in the day summary', async () => {
+  it('navigates to the record screen for the selected date when the detail panel button is pressed', async () => {
     const user = userEvent.setup();
     const router = renderHome();
-
     const today = todayStr();
-    const day = Number(today.slice(8, 10));
-    await user.click(await screen.findByRole('button', { name: new RegExp(`^${day}日:`) }));
-    await user.click(await screen.findByRole('button', { name: '編集する' }));
+
+    await user.click(await screen.findByRole('button', { name: '記録する' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/record'));
     expect(router.state.location.search).toBe(`?date=${today}`);
   });
 
-  it('shows recorded symptoms and memo in the day summary', async () => {
+  it('shows recorded symptoms and memo in the day detail panel', async () => {
     const today = todayStr();
     await saveRecord({
       date: today,
@@ -76,14 +67,38 @@ describe('Home screen', () => {
       updatedAt: 0,
     });
 
-    const user = userEvent.setup();
     renderHome();
-    const day = Number(today.slice(8, 10));
-    await user.click(await screen.findByRole('button', { name: new RegExp(`^${day}日:`) }));
 
     expect(await screen.findByText('症状: ホットフラッシュ')).toBeInTheDocument();
     expect(screen.getByText('メンテナンス: 美容院')).toBeInTheDocument();
     expect(screen.getByText('よく眠れた')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '編集する' })).toBeInTheDocument();
+  });
+
+  it('updates the detail panel when a different calendar cell is tapped', async () => {
+    const user = userEvent.setup();
+    const today = todayStr();
+    const yesterday = addDays(today, -1);
+    await saveRecord({
+      date: yesterday,
+      symptoms: ['headache'],
+      hotflashCount: 0,
+      headacheCount: 0,
+      palpitationCount: 0,
+      period: null,
+      flow: null,
+      discharge: null,
+      maintenance: [],
+      mood: null,
+      memo: '',
+      updatedAt: 0,
+    });
+
+    renderHome();
+    const day = Number(yesterday.slice(8, 10));
+    await user.click(await screen.findByRole('button', { name: new RegExp(`^${day}日:`) }));
+
+    expect(await screen.findByText('症状: 頭痛')).toBeInTheDocument();
   });
 
   it('shows a one-character symptom abbreviation on the calendar cell', async () => {
@@ -178,25 +193,21 @@ describe('Home screen', () => {
     }
   });
 
-  it('shows a link to settings when no medications are registered', async () => {
-    renderHome();
-    expect(await screen.findByText('設定で追加')).toBeInTheDocument();
-  });
-
-  it('lists registered medications and toggles taken state', async () => {
-    await addMedication({ name: 'ホルモン補充療法', times: ['08:00'] });
+  it('shows a 今日 shortcut button after switching month, which jumps back to the current month', async () => {
     const user = userEvent.setup();
     renderHome();
 
-    const checkbox = await screen.findByRole('checkbox');
-    expect(checkbox).not.toBeChecked();
-    await user.click(checkbox);
-    await waitFor(() => expect(checkbox).toBeChecked());
+    expect(screen.queryByRole('button', { name: '今日' })).not.toBeInTheDocument();
+
+    await user.click(await screen.findByRole('button', { name: '次の月' }));
+    await user.click(await screen.findByRole('button', { name: '今日' }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: '今日' })).not.toBeInTheDocument());
   });
 
   it('does not show the gentle consult advisory with no concerning records', async () => {
     renderHome();
-    await screen.findByText('今日の調子はいかがですか?');
+    await screen.findByRole('button', { name: '前の月' });
     expect(screen.queryByText(/医療機関への受診をご検討ください/)).not.toBeInTheDocument();
   });
 
@@ -237,7 +248,7 @@ describe('Home screen tutorial', () => {
   it('does not show the tutorial again once it has been seen', async () => {
     markTutorialSeen();
     renderHome();
-    await screen.findByText('今日の調子はいかがですか?');
+    await screen.findByRole('button', { name: '前の月' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

@@ -37,8 +37,8 @@ devDependencies: `vite-plugin-pwa`, `vitest`, `@testing-library/react`, `@testin
 
 ## 画面構成
 `src/routes/`: Consent(同意ゲート、`/consent`)/ Home(`/`)/ Record(`/record`)/ Report(`/report`)/ Settings(`/settings`)/ Breathe(`/breathe`)。`ConsentGate`(`src/components/ConsentGate.tsx`)が未同意ユーザーを`/consent`へリダイレクトする。`AppShell`がヘッダー+下部4タブの共通レイアウト。
-- Home: 服薬チェック+カレンダー(`PeriodCalendar`)。カレンダーは月経実績・月経/排卵の予測日(目安、`src/report/periodPrediction.ts`)・備考あり(★)・症状/メンテナンスあり(●)を表示。日付タップで`DaySummaryModal`(読み取り専用の内容確認→「編集する」でRecordへ)を開く
-- Record: 症状14種(severity 0-3)、月経(あり/なし/不正出血+出血量)、おりもの(なし/少ない/普通/多い、月経とは独立)、気分スタンプ、メンテナンス5種(複数選択)、備考(チェックで表示切り替え、任意入力)
+- Home: カレンダー(`PeriodCalendar`)を画面いっぱいの1ページで表示する専用レイアウト(`AppShell`が`/`のときだけ`.app-main--full`を付与し、`height:100dvh`のflex columnにしてページ自体はスクロールさせない)。カレンダーは月経実績・生理N日目・月経予定日/妊娠しやすい期間(目安、`src/report/periodPrediction.ts`)・症状の一文字略号(`SYMPTOM_ABBR`)・備考あり(★)・メンテナンスあり(●)を表示。マス目の下に選択中の日の`DayDetailPanel`(読み取り専用の要約→「記録する/編集する」でRecordへ)を常時表示。服薬チェック・呼吸ガイド入口・「今日の記録をつける」導線はRecord側に統合済み
+- Record: 冒頭に今日の服薬チェック・呼吸ガイドへの入口、その下に症状14種(選択式、severityなし)、月経(あり/なし/不正出血+出血量)、おりもの(なし/少ない/普通/多い、月経とは独立)、気分スタンプ、メンテナンス5種(複数選択)、備考(チェックで表示切り替え、任意入力)。`?date=`クエリで過去日の記録を編集可能
 
 ## サーバー・運用
 - VPS: Contabo(194.233.82.43)、ユーザー`masahiko`、パス`/home/masahiko/yuragi/`(他Willoaアプリと同じVPS)

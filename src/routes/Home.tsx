@@ -1,13 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { DaySummaryModal } from '../components/DaySummaryModal';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { DayDetailPanel } from '../components/DayDetailPanel';
 import { PeriodCalendar } from '../components/PeriodCalendar';
 import { TutorialModal } from '../components/TutorialModal';
-import { addDays, endOfMonth, formatDateJa, startOfMonth, todayStr } from '../lib/date';
+import { addDays, endOfMonth, startOfMonth, todayStr } from '../lib/date';
 import { hasSeenTutorial, markTutorialSeen } from '../lib/tutorialSeen';
-import { getLogsForDate, listMedications, setTaken } from '../db/medications';
-import { getRecordsInRange } from '../db/records';
+import { getRecord, getRecordsInRange } from '../db/records';
 import { getSettings } from '../db/settings';
 import type { SymptomKey } from '../db/types';
 import { SYMPTOM_KEYS } from '../db/types';
@@ -21,15 +20,15 @@ const PERIOD_DAY_NUMBER_LOOKBACK_DAYS = 14; // 月経日数の数え上げで、
 export function Home() {
   const today = todayStr();
   const navigate = useNavigate();
-  const medications = useLiveQuery(() => listMedications(), []);
-  const logs = useLiveQuery(() => getLogsForDate(today), [today]);
   const settings = useLiveQuery(() => getSettings(), []);
 
   const [calendarMonth, setCalendarMonth] = useState(startOfMonth(today));
+  const [selectedDate, setSelectedDate] = useState(today);
   const monthRecords = useLiveQuery(
     () => getRecordsInRange(startOfMonth(calendarMonth), endOfMonth(calendarMonth)),
     [calendarMonth],
   );
+  const selectedRecord = useLiveQuery(() => getRecord(selectedDate), [selectedDate]);
   const periodHistoryStart = addDays(today, -(PERIOD_HISTORY_DAYS - 1));
   const periodHistoryRecords = useLiveQuery(
     () => getRecordsInRange(periodHistoryStart, today),
@@ -52,8 +51,6 @@ export function Home() {
         SYMPTOM_KEYS.some((key) => hasConsecutiveSymptom(recentRecords, key))),
   );
 
-  const [summaryDate, setSummaryDate] = useState<string | null>(null);
-
   const [showTutorial, setShowTutorial] = useState(() => !hasSeenTutorial());
 
   function closeTutorial() {
@@ -72,11 +69,6 @@ export function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function handleToggleMed(medId: string, time: string, taken: boolean) {
-    await setTaken(today, medId, time, !taken);
-  }
-
-  const recordsByDate = new Map((monthRecords ?? []).map((r) => [r.date, r]));
   const periodDates = new Set(
     (monthRecords ?? []).filter((r) => r.period === 'yes' || r.period === 'spotting').map((r) => r.date),
   );
@@ -98,28 +90,28 @@ export function Home() {
   const fertileWindow = fertileWindowFrom(predictedPeriodDate);
   const dayNumbers = dayNumberRecords ? periodDayNumbers(dayNumberRecords) : new Map<string, number>();
 
-  const medRows = (medications ?? [])
-    .filter((m) => m.enabled)
-    .flatMap((m) => m.times.map((time) => ({ medId: m.id, medName: m.name, time })))
-    .sort((a, b) => a.time.localeCompare(b.time));
-
-  const takenMap = new Map((logs ?? []).map((l) => [`${l.medId}_${l.time}`, l.taken]));
-
   return (
-    <div>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
       {showSaved && (
         <div
           role="status"
           className="card"
-          style={{ background: 'var(--color-accent-soft)', borderColor: 'var(--color-accent)', color: 'var(--color-accent)' }}
+          style={{
+            background: 'var(--color-accent-soft)',
+            borderColor: 'var(--color-accent)',
+            color: 'var(--color-accent)',
+            flexShrink: 0,
+            padding: 10,
+            marginBottom: 6,
+          }}
         >
           記録を保存しました
         </div>
       )}
       {showConsultAdvisory && (
-        <div className="card" style={{ borderColor: 'var(--color-danger)' }} role="status">
-          <p style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-            <svg aria-hidden="true" style={{ width: 18, height: 18, flexShrink: 0, marginTop: 2, stroke: 'var(--color-danger)', fill: 'none' }}>
+        <div className="card" style={{ borderColor: 'var(--color-danger)', flexShrink: 0, padding: 10, marginBottom: 6 }} role="status">
+          <p style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13 }}>
+            <svg aria-hidden="true" style={{ width: 16, height: 16, flexShrink: 0, marginTop: 2, stroke: 'var(--color-danger)', fill: 'none' }}>
               <use href="/icons.svg#icon-warning" />
             </svg>
             <span>
@@ -128,51 +120,12 @@ export function Home() {
           </p>
         </div>
       )}
-      <p className="notice" style={{ marginTop: 0 }}>{formatDateJa(today)}</p>
-      <h2 style={{ fontSize: 18, marginTop: 0, marginBottom: 16 }}>今日の調子はいかがですか?</h2>
 
-      <Link to="/record" className="btn btn-primary" style={{ width: '100%', marginBottom: 20 }}>
-        今日の記録をつける
-      </Link>
-
-      <section className="card">
-        <h3 style={{ marginTop: 0, fontSize: 14 }}>今日の服薬</h3>
-        {medRows.length === 0 ? (
-          <p className="notice" style={{ margin: 0 }}>
-            服薬リマインダーは登録されていません。<Link to="/settings">設定で追加</Link>できます。
-          </p>
-        ) : (
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {medRows.map((row) => {
-              const key = `${row.medId}_${row.time}`;
-              const taken = takenMap.get(key) ?? false;
-              return (
-                <li key={key} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44 }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={taken}
-                      onChange={() => handleToggleMed(row.medId, row.time, taken)}
-                      style={{ width: 20, height: 20 }}
-                    />
-                    <span>{row.time}</span>
-                    <span>{row.medName}</span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      <section className="card">
-        <h3 style={{ marginTop: 0, fontSize: 14 }}>カレンダー</h3>
-        <p className="notice" style={{ marginTop: 0 }}>
-          日付をタップすると、その日の記録内容を確認できます。
-        </p>
+      <div style={{ flex: 1, minHeight: 0 }}>
         <PeriodCalendar
           month={calendarMonth}
           today={today}
+          selectedDate={selectedDate}
           periodDates={periodDates}
           periodDayNumbers={dayNumbers}
           predictedPeriodDate={predictedPeriodDate}
@@ -180,36 +133,22 @@ export function Home() {
           memoDates={memoDates}
           symptomsByDate={symptomsByDate}
           maintenanceDates={maintenanceDates}
-          onSelectDate={(date) => setSummaryDate(date)}
+          onSelectDate={(date) => setSelectedDate(date)}
           onChangeMonth={setCalendarMonth}
         />
-      </section>
+      </div>
 
-      <Link
-        to="/breathe"
-        className="card"
-        style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: 'var(--color-ink)' }}
-      >
-        <svg aria-hidden="true" style={{ width: 24, height: 24, stroke: 'var(--color-accent)', fill: 'none', flexShrink: 0 }}>
-          <use href="/icons.svg#icon-breathe" />
-        </svg>
-        <span>1分間の呼吸ガイドで、ひと休みしませんか?</span>
-      </Link>
+      <DayDetailPanel
+        date={selectedDate}
+        record={selectedRecord}
+        onEdit={() => navigate(`/record?date=${selectedDate}`)}
+      />
 
-      <p className="notice">
-        このアプリは記録のためのもので、診断はしません。気になる症状は医療機関へご相談ください。
+      <p className="notice" style={{ margin: 0, flexShrink: 0 }}>
+        マス目の文字は選んだ症状の一文字目です。○は妊娠しやすい期間、★は備考あり、●はメンテナンスの記録です。予定日・期間はこれまでの記録からの目安で、診断や断定ではありません。
       </p>
 
       {showTutorial && <TutorialModal onClose={closeTutorial} />}
-
-      {summaryDate && (
-        <DaySummaryModal
-          date={summaryDate}
-          record={recordsByDate.get(summaryDate)}
-          onClose={() => setSummaryDate(null)}
-          onEdit={() => navigate(`/record?date=${summaryDate}`)}
-        />
-      )}
     </div>
   );
 }

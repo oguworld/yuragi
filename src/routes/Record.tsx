@@ -1,6 +1,8 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
-import { useBlocker, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useBlocker, useNavigate, useSearchParams } from 'react-router-dom';
 import { MoodStamps } from '../components/MoodStamps';
+import { getLogsForDate, listMedications, setTaken } from '../db/medications';
 import { getRecord, patchRecord } from '../db/records';
 import type { DailyRecord, MaintenanceKey, SymptomKey } from '../db/types';
 import { MAINTENANCE_KEYS, MAINTENANCE_LABELS, SYMPTOM_KEYS, SYMPTOM_LABELS } from '../db/types';
@@ -31,6 +33,10 @@ export function Record() {
   const [searchParams] = useSearchParams();
   const date = searchParams.get('date') ?? todayStr();
   const navigate = useNavigate();
+
+  const today = todayStr();
+  const medications = useLiveQuery(() => listMedications(), []);
+  const logs = useLiveQuery(() => getLogsForDate(today), [today]);
 
   const [form, setForm] = useState<FormState | null>(null);
   // 「備考を選ぶと自由に打ち込める」ようにするためのUI状態(保存データ自体ではない)。
@@ -71,6 +77,12 @@ export function Record() {
 
   if (!form) return null;
 
+  const medRows = (medications ?? [])
+    .filter((m) => m.enabled)
+    .flatMap((m) => m.times.map((time) => ({ medId: m.id, medName: m.name, time })))
+    .sort((a, b) => a.time.localeCompare(b.time));
+  const takenMap = new Map((logs ?? []).map((l) => [`${l.medId}_${l.time}`, l.taken]));
+
   function update(patch: Partial<FormState>) {
     setForm((prev) => (prev ? { ...prev, ...patch } : prev));
     dirtyRef.current = true;
@@ -98,6 +110,10 @@ export function Record() {
     dirtyRef.current = true;
   }
 
+  async function handleToggleMed(medId: string, time: string, taken: boolean) {
+    await setTaken(today, medId, time, !taken);
+  }
+
   async function handleSave() {
     if (!form) return;
     await patchRecord(date, form);
@@ -108,6 +124,47 @@ export function Record() {
   return (
     <div>
       <p className="notice" style={{ marginTop: 0 }}>{formatDateJa(date)}の記録</p>
+
+      <section className="card">
+        <h3 style={{ marginTop: 0, fontSize: 14 }}>今日の服薬</h3>
+        {medRows.length === 0 ? (
+          <p className="notice" style={{ margin: 0 }}>
+            服薬リマインダーは登録されていません。<Link to="/settings">設定で追加</Link>できます。
+          </p>
+        ) : (
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+            {medRows.map((row) => {
+              const key = `${row.medId}_${row.time}`;
+              const taken = takenMap.get(key) ?? false;
+              return (
+                <li key={key} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={taken}
+                      onChange={() => handleToggleMed(row.medId, row.time, taken)}
+                      style={{ width: 20, height: 20 }}
+                    />
+                    <span>{row.time}</span>
+                    <span>{row.medName}</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <Link
+        to="/breathe"
+        className="card"
+        style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: 'var(--color-ink)' }}
+      >
+        <svg aria-hidden="true" style={{ width: 24, height: 24, stroke: 'var(--color-accent)', fill: 'none', flexShrink: 0 }}>
+          <use href="/icons.svg#icon-breathe" />
+        </svg>
+        <span>1分間の呼吸ガイドで、ひと休みしませんか?</span>
+      </Link>
 
       <section className="card">
         <h2 style={{ marginTop: 0, fontSize: 14 }}>症状</h2>
