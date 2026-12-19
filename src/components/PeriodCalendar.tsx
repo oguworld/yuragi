@@ -73,7 +73,7 @@ export function PeriodCalendar({
         </button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6, marginBottom: 4 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, marginBottom: 4 }}>
         {WEEKDAY_HEADERS.map((w) => (
           <div key={w} style={{ textAlign: 'center', fontSize: 12, color: 'var(--color-sub)' }}>
             {w}
@@ -81,7 +81,7 @@ export function PeriodCalendar({
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6 }}>
         {cells.map((date, i) => {
           if (!date) return <div key={`blank-${i}`} />;
           const isToday = date === today;
@@ -113,7 +113,7 @@ export function PeriodCalendar({
                 display: 'flex',
                 flexDirection: 'column',
                 aspectRatio: '1 / 1',
-                minHeight: 64,
+                minWidth: 0,
                 padding: '4px 2px',
                 borderRadius: 8,
                 border: isToday
