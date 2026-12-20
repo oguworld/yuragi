@@ -1,8 +1,8 @@
 // アプリアイコン・faviconで共通して使う、手描き風の花束(線画)のSVGを組み立てる。
-// 淡いピンク背景の丸リングの中に、斜めに傾いた自然な曲線の花束を描く。
+// 濃いめのピンク背景の丸リングの中に、斜めに傾いた自然な曲線の花束を描く。
 // サイズ(size)基準の座標はすべて 0〜size の正方形キャンバスに対する絶対px。
 
-const BG = '#E5BFC3';
+const BG = '#C8697A';
 const STROKE = '#FFFFFF';
 
 function petalPath(cx, cy, angleDeg, length, width) {
@@ -54,14 +54,14 @@ function leaf(cx, cy, angleDeg, len, width, sw) {
 /** @param {number} size キャンバスの一辺のpx数 */
 export function buildBouquetSvg(size) {
   const scale = size / 300; // 元のデザインは300px基準で作ったので、他サイズへは比例スケール
-  const sw = 3.2 * scale;
+  const sw = 4.8 * scale;
   const cx = size / 2;
   const tieX = cx - 6 * scale;
   const tieY = 200 * scale;
 
   const parts = [];
   parts.push(`<rect width="${size}" height="${size}" fill="${BG}"/>`);
-  parts.push(`<circle cx="${cx}" cy="${size / 2}" r="${0.42 * size}" fill="none" stroke="${STROKE}" stroke-width="${(2.4 * scale).toFixed(2)}"/>`);
+  parts.push(`<circle cx="${cx}" cy="${size / 2}" r="${0.42 * size}" fill="none" stroke="${STROKE}" stroke-width="${(3.6 * scale).toFixed(2)}"/>`);
 
   const stems = [
     { x: cx - 32 * scale, y: 108 * scale },

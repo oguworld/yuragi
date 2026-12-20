@@ -1,5 +1,5 @@
 // PWAアイコン(192/512/maskable-512)を生成する。
-// デザインは scripts/lib/bouquetSvg.mjs(淡いピンクの丸リング+手描き風の花束線画)を
+// デザインは scripts/lib/bouquetSvg.mjs(濃いめのピンクの丸リング+手描き風の花束線画)を
 // @resvg/resvg-js でラスタライズする。デザインを変えたい場合はbouquetSvg.mjsを編集してから再実行する。
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { Resvg } from '@resvg/resvg-js';

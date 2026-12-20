@@ -21,7 +21,7 @@
 - PDF: `jspdf`のみ(html2canvas不使用)。印刷/共有は別途 `window.print()` 用CSS + Web Share API
 - PWA: `vite-plugin-pwa`(generateSW、`registerType:'autoUpdate'`)
 - アイコン: `public/icons.svg` のスプライト方式(`<use href="/icons.svg#id">`)。新規アイコンライブラリは追加しない
-- PWAアプリアイコン/favicon: 淡いピンクの丸リングの中に、手描き風の線画の花束(ユーザー確認済みデザイン)。`scripts/lib/bouquetSvg.mjs`でSVGを組み立て、`npm run gen:icons`(`@resvg/resvg-js`でラスタライズ)で`public/icons/*.png`と`public/favicon.svg`を再生成する。デザインを変える場合は`bouquetSvg.mjs`を編集してから再実行する
+- PWAアプリアイコン/favicon: 濃いめのピンク(`#C8697A`、ホーム画面での視認性のため2026-12-20に淡色から変更)の丸リングの中に、手描き風の線画の花束(ユーザー確認済みデザイン)。`scripts/lib/bouquetSvg.mjs`でSVGを組み立て、`npm run gen:icons`(`@resvg/resvg-js`でラスタライズ)で`public/icons/*.png`と`public/favicon.svg`を再生成する。デザインを変える場合は`bouquetSvg.mjs`を編集してから再実行する
 - フォント(画面表示): **セルフホストのNoto Sans JPは採用せず、OS標準の日本語フォントスタック**(`src/styles/tokens.css` の `--font-sans`)を使用する。理由: Noto Sans JPをフルセットで自前ホストすると数MB〜のprecacheになり初回表示3秒以内の要件と衝突する。システムフォントは追加リクエストが一切不要で「外部通信原則なし」に最も忠実。変更したい場合は`tokens.css`の1箇所
 - フォント(PDF内部): jsPDFは画面のCSSフォントを使えず自前でフォントを埋め込む必要があるため、`public/fonts/NotoSansJP-{Regular,Bold}.ttf`(常用漢字2,136字+かな+ASCII+記号だけのサブセット、各約930KB)を同梱し`src/report/pdf.ts`で`doc.addFont()`する。生成・再生成は`npm run gen:pdf-font`(`scripts/gen-pdf-font.mjs`、Google Fonts配布のNoto Sans JPをダウンロードして`subset-font`で軽量化)。収録文字を増やす場合はそのスクリプトのEXTRA定数に追記してから再実行する
 - 通知: VAPID/Push通知は「サーバーにユーザーデータを持たない」方針と矛盾するため実装しない。フォアグラウンド復帰時にリマインド時刻超過をチェックしてローカル通知を出すbest-effort方式のみ。不可の場合はホームの服薬チェックで代替
